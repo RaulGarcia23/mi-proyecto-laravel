@@ -21,12 +21,15 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PortalService
 {
     public const BROKER = 'cuentas_portal';
 
     public const SESION_HERMANO = 'portal.hermano_id';
+
+    public const ERROR_CORREO = 'Ahora mismo no podemos enviar correos. Inténtalo dentro de un rato o ponte en contacto con secretaría.';
 
     public const CAMPOS_EDITABLES = ['telefono', 'domicilio', 'codigo_postal', 'localidad', 'provincia', 'consentimiento_imagen', 'consentimiento_comunicaciones'];
 
@@ -85,8 +88,16 @@ class PortalService
     public function enviarEnlace(string $email): void
     {
         $cuenta = $this->cuentaParaEmail($email);
-        if ($cuenta !== null) {
+        if ($cuenta === null) {
+            return;
+        }
+
+        try {
             Password::broker(self::BROKER)->sendResetLink(['email' => $cuenta->email]);
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            throw new ReglaNegocioException(self::ERROR_CORREO);
         }
     }
 

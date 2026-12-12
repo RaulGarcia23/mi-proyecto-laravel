@@ -151,6 +151,7 @@ class HermanoDao extends EloquentDao implements HermanoDaoInterface
             ->whereRaw('LOWER(TRIM(email)) = ?', [mb_strtolower(trim($email))])
             ->where('baja', false)
             ->whereNull('anonimizado_en')
+            ->with('anioAlta')
             ->orderBy('numero')
             ->get();
     }

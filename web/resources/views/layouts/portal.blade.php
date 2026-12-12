@@ -13,9 +13,9 @@
     <header class="web-cabecera web-cabecera-portal">
         <div class="container d-flex flex-wrap align-items-center gap-3">
             <div class="me-auto">
-                <div class="small opacity-75">Zona de hermanos</div>
-                <h1 class="h3 mb-0">{{ $hermanoPortal->nombre_completo }}</h1>
-                <div class="small opacity-75">Hermano nº {{ $hermanoPortal->numero }}</div>
+                <div class="small text-secondary">Zona de hermanos</div>
+                <h1 class="mb-0">{{ $hermanoPortal->nombre_completo }}</h1>
+                <div class="small text-secondary">Hermano nº {{ $hermanoPortal->numero }}</div>
             </div>
             @if ($hermanosPortal->count() > 1)
                 <form method="post" action="{{ route('portal.hermano') }}" class="d-flex align-items-center gap-2">
@@ -28,15 +28,17 @@
                     </select>
                 </form>
             @endif
-            @if ($accesoGestion ?? false)
+            @if (($accesoGestion ?? false) && auth('web')->check())
+                <a href="{{ route('dashboard') }}" class="btn btn-sm btn-primary"><i class="bi bi-speedometer2 me-1"></i> Ir a la gestión</a>
+            @elseif ($accesoGestion ?? false)
                 <form method="post" action="{{ route('portal.gestion') }}">
                     @csrf
-                    <button class="btn btn-sm btn-warning"><i class="bi bi-speedometer2 me-1"></i> Ir a la gestión</button>
+                    <button class="btn btn-sm btn-primary"><i class="bi bi-speedometer2 me-1"></i> Ir a la gestión</button>
                 </form>
             @endif
             <form method="post" action="{{ route('portal.salir') }}">
                 @csrf
-                <button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i> Cerrar sesión</button>
+                <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-right me-1"></i> Cerrar sesión</button>
             </form>
         </div>
     </header>

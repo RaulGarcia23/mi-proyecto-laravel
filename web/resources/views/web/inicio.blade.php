@@ -2,90 +2,120 @@
 
 @section('contenido')
     <header class="web-portada" style="--fondo-web: url('{{ asset('img/fondo-titulares.jpg') }}')">
-        <div class="container text-center text-white">
-            <img src="{{ asset('img/escudo.jpg') }}" alt="Escudo de la Hermandad" class="web-escudo-portada mb-4">
-            <h1 class="display-5 fw-semibold mb-2">{{ config('resucitado.nombre') }}</h1>
-            <p class="lead mb-1">{{ config('resucitado.nombre_oficial') }}</p>
-            <p class="fst-italic opacity-75 mb-4">Resurrexit sicut dixit, alleluia · {{ config('resucitado.localidad') }}</p>
-            <div class="d-flex flex-wrap justify-content-center gap-2">
+        <div class="web-portada-rayos" aria-hidden="true"></div>
+        <div class="container">
+            <div class="web-halo mx-auto">
+                <img src="{{ asset('img/escudo.jpg') }}" alt="Escudo de la Hermandad" class="web-escudo-portada" width="112" height="112">
+            </div>
+            <h1 class="web-portada-titulo">{{ config('resucitado.nombre') }}</h1>
+            <p class="web-portada-sub">Resurrexit sicut dixit, alleluia.</p>
+            <div class="web-acciones">
                 @auth('portal')
-                    <a href="{{ route('portal.inicio') }}" class="btn btn-warning btn-lg px-4"><i class="bi bi-person-circle me-1"></i> Mi zona de hermano</a>
+                    <a href="{{ route('portal.inicio') }}" class="web-pastilla">Mi zona de hermano</a>
                 @else
-                    <a href="{{ route('portal.login') }}" class="btn btn-warning btn-lg px-4"><i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión</a>
+                    <a href="{{ route('login') }}" class="web-pastilla">Zona de hermanos</a>
                 @endauth
-                <a href="{{ route('web.hermandad') }}" class="btn btn-outline-light btn-lg px-4">Conoce la Hermandad</a>
+                <a href="{{ route('web.hermandad') }}" class="web-enlace">Conoce la Hermandad</a>
             </div>
         </div>
+        <p class="web-portada-oficial">{{ config('resucitado.nombre_oficial') }} · {{ config('resucitado.localidad') }}</p>
     </header>
 
     @if ($textos['web_bienvenida'])
-        <section class="container py-5">
-            <div class="web-bienvenida mx-auto text-center">
-                <p class="lead mb-0">{!! nl2br(e($textos['web_bienvenida'])) !!}</p>
+        <section class="web-seccion">
+            <div class="container">
+                <p class="web-frase">{!! nl2br(e($textos['web_bienvenida'])) !!}</p>
             </div>
         </section>
     @endif
 
-    <section class="container py-5">
-        <div class="row g-5">
-            <div class="col-lg-8">
-                <div class="d-flex justify-content-between align-items-end mb-3">
-                    <h2 class="web-titulo-seccion mb-0">Noticias</h2>
-                    <a href="{{ route('web.noticias') }}" class="small">Ver todas <i class="bi bi-arrow-right"></i></a>
+    <section class="web-seccion web-seccion-gris">
+        <div class="container">
+            <div class="row g-3 g-lg-4">
+                <div class="col-lg-4">
+                    <a href="{{ route('web.alta') }}" class="web-tesela">
+                        <i class="bi bi-person-plus" aria-hidden="true"></i>
+                        <h2>Hazte hermano</h2>
+                        <p>Forma parte de la Hermandad y acompaña a nuestros Titulares.</p>
+                        <span class="web-enlace">Solicitar el alta</span>
+                    </a>
                 </div>
-                <div class="row g-4">
-                    @forelse ($noticias as $noticia)
-                        <div @class(['col-12' => $loop->first, 'col-md-6' => ! $loop->first])>
-                            @include('web.partials.noticia', ['noticia' => $noticia])
-                        </div>
-                    @empty
-                        <div class="col-12"><p class="text-muted">Pronto publicaremos aquí las noticias de la Hermandad.</p></div>
-                    @endforelse
+                <div class="col-lg-4">
+                    <a href="{{ route('portal.papeleta') }}" class="web-tesela">
+                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+                        <h2>Papeleta de sitio</h2>
+                        <p>Pide tu sitio en el cortejo, consulta tus cuotas y mantén al día tus datos.</p>
+                        <span class="web-enlace">Pedir mi papeleta</span>
+                    </a>
+                </div>
+                <div class="col-lg-4">
+                    <a href="{{ route('web.actos') }}" class="web-tesela">
+                        <i class="bi bi-calendar-heart" aria-hidden="true"></i>
+                        <h2>Cultos y actos</h2>
+                        <p>La agenda de cultos, convocatorias y actos de la Hermandad.</p>
+                        <span class="web-enlace">Ver la agenda</span>
+                    </a>
                 </div>
             </div>
-            <div class="col-lg-4">
-                <div class="d-flex justify-content-between align-items-end mb-3">
-                    <h2 class="web-titulo-seccion mb-0">Próximos actos</h2>
-                    <a href="{{ route('web.actos') }}" class="small">Agenda <i class="bi bi-arrow-right"></i></a>
-                </div>
-                <div class="card">
-                    <div class="card-body d-flex flex-column gap-3">
-                        @forelse ($actos as $acto)
-                            @include('web.partials.acto', ['acto' => $acto])
+        </div>
+    </section>
+
+    <section class="web-seccion">
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-8">
+                    <div class="web-cabecera-seccion">
+                        <h2 class="web-titulo-seccion">Noticias</h2>
+                        <a href="{{ route('web.noticias') }}" class="web-enlace">Ver todas</a>
+                    </div>
+                    <div class="row g-4">
+                        @forelse ($noticias as $noticia)
+                            <div @class(['col-12' => $loop->first, 'col-md-6' => ! $loop->first])>
+                                @include('web.partials.noticia', ['noticia' => $noticia])
+                            </div>
                         @empty
-                            <p class="text-muted small mb-0">No hay actos programados próximamente.</p>
+                            <div class="col-12"><p class="web-vacio">Pronto publicaremos aquí las noticias de la Hermandad.</p></div>
                         @endforelse
                     </div>
                 </div>
-
-                <div class="card mt-4 web-llamada">
-                    <div class="card-body">
-                        <h2 class="h5"><i class="bi bi-ticket-perforated me-1"></i> Papeleta de sitio</h2>
-                        <p class="small mb-3">Los hermanos pueden actualizar sus datos, consultar sus cuotas y solicitar su sitio en el cortejo desde la zona de hermanos.</p>
-                        <a href="{{ route('portal.login') }}" class="btn btn-primary btn-sm">Entrar en la zona de hermanos</a>
+                <div class="col-lg-4">
+                    <div class="web-cabecera-seccion">
+                        <h2 class="web-titulo-seccion">Agenda</h2>
+                        <a href="{{ route('web.actos') }}" class="web-enlace">Ver todo</a>
                     </div>
+                    @if ($actos->isEmpty())
+                        <p class="web-vacio">No hay actos programados próximamente.</p>
+                    @else
+                        <div class="web-lista-actos">
+                            @foreach ($actos as $acto)
+                                @include('web.partials.acto', ['acto' => $acto])
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </section>
 
     @if ($titulares->isNotEmpty())
-        <section class="web-banda py-5">
+        <section class="web-seccion web-seccion-negra">
             <div class="container">
-                <div class="d-flex justify-content-between align-items-end mb-4">
-                    <h2 class="web-titulo-seccion mb-0">Nuestros Titulares</h2>
-                    <a href="{{ route('web.titulares') }}" class="small">Conócelos <i class="bi bi-arrow-right"></i></a>
+                <div class="text-center mb-5">
+                    <h2 class="web-titulo-grande">Nuestros Titulares</h2>
+                    <a href="{{ route('web.titulares') }}" class="web-enlace">Conócelos</a>
                 </div>
                 <div class="row g-4 justify-content-center">
                     @foreach ($titulares as $titular)
                         <div class="col-sm-6 col-lg-4">
-                            <a href="{{ route('web.titulares') }}#titular-{{ $titular->id }}" class="card h-100 web-tarjeta text-body">
+                            <a href="{{ route('web.titulares') }}#titular-{{ $titular->id }}" class="web-titular-tarjeta">
                                 @if ($titular->imagen)
-                                    <img src="{{ route('web.imagen.titular', $titular->id) }}" alt="{{ $titular->nombre }}" class="card-img-top web-tarjeta-imagen web-imagen-titular" loading="lazy">
+                                    <img src="{{ route('web.imagen.titular', $titular->id) }}" alt="{{ $titular->nombre }}" class="web-titular-foto" loading="lazy">
+                                @else
+                                    <div class="web-sin-imagen h-100"><img src="{{ asset('img/escudo.jpg') }}" alt="" width="72" height="72"></div>
                                 @endif
-                                <div class="card-body text-center">
-                                    <h3 class="h5 mb-1">{{ $titular->nombre }}</h3>
-                                    @if ($titular->subtitulo)<p class="small text-muted mb-0">{{ $titular->subtitulo }}</p>@endif
+                                <div class="web-titular-pie">
+                                    <h3 class="h4 mb-1">{{ $titular->nombre }}</h3>
+                                    @if ($titular->subtitulo)<p class="mb-0">{{ $titular->subtitulo }}</p>@endif
                                 </div>
                             </a>
                         </div>

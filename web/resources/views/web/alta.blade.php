@@ -98,8 +98,8 @@
                     </div>
                 </div>
             </div>
-            <div class="card-footer bg-body">
-                <button class="btn btn-primary"><i class="bi bi-send me-1"></i> Enviar solicitud</button>
+            <div class="card-footer border-0 pt-0 pb-4">
+                <button class="btn btn-primary px-4"><i class="bi bi-send me-1"></i> Enviar solicitud</button>
             </div>
         </form>
     </section>

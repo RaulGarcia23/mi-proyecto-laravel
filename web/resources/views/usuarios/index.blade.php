@@ -27,8 +27,8 @@
                 <div class="col-md-2"><button class="btn btn-primary w-100">Dar acceso</button></div>
             </form>
             <p class="form-text mb-0 mt-2">
-                El hermano entra con el correo de su ficha desde la <a href="{{ route('portal.login') }}" target="_blank">zona de hermanos</a> (contraseña, Google o Microsoft)
-                y pulsa «Ir a la gestión». Si todavía no tiene correo, puede registrarlo él mismo con su nombre y fecha de nacimiento.
+                El hermano <a href="{{ route('login') }}" target="_blank">inicia sesión</a> con el correo de su ficha (contraseña, Google o Microsoft)
+                y entra directamente en la gestión con los permisos de su rol. Si todavía no tiene correo, puede registrarlo él mismo con su nombre y fecha de nacimiento.
             </p>
         </div>
     </div>

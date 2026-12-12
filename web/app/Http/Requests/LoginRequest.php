@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\CuentaPortal;
+use App\Models\User;
+use App\Services\PortalService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -16,26 +19,44 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['email' => trim((string) $this->input('email'))]);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
 
-    public function autenticar(): void
+    public function autenticar(): User|CuentaPortal
     {
         $this->comprobarLimite();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('recordar'))) {
-            RateLimiter::hit($this->claveLimite(), 60);
+        $password = (string) $this->input('password');
+        $recordar = $this->boolean('recordar');
 
-            throw ValidationException::withMessages(['email' => 'Las credenciales no son correctas.']);
+        $web = Auth::guard('web');
+        if ($web->attempt(['email' => (string) $this->input('email'), 'password' => $password], $recordar) && $web->user() instanceof User) {
+            RateLimiter::clear($this->claveLimite());
+
+            return $web->user();
         }
 
-        RateLimiter::clear($this->claveLimite());
+        $portal = Auth::guard('portal');
+        if ($portal->attempt(['email' => PortalService::normalizarEmail((string) $this->input('email')), 'password' => $password], $recordar) && $portal->user() instanceof CuentaPortal) {
+            RateLimiter::clear($this->claveLimite());
+
+            return $portal->user();
+        }
+
+        RateLimiter::hit($this->claveLimite(), 60);
+
+        throw ValidationException::withMessages(['email' => 'Las credenciales no son correctas.']);
     }
 
     private function comprobarLimite(): void

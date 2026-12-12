@@ -57,6 +57,42 @@ class AlmacenamientoService
         return $this->disco()->copy($origen, $destino);
     }
 
+    public function optimizar(string $ruta, TipoImagen $tipo): ?string
+    {
+        if (! $this->existe($ruta)) {
+            return null;
+        }
+
+        $temporal = (string) tempnam(sys_get_temp_dir(), 'opt');
+        $comprimido = null;
+
+        try {
+            file_put_contents($temporal, (string) $this->disco()->get($ruta));
+            $info = @getimagesize($temporal);
+            $formatoFinal = $tipo->admiteWebp() && function_exists('imagewebp') && (imagetypes() & IMG_WEBP) !== 0 ? IMAGETYPE_WEBP : IMAGETYPE_JPEG;
+            if ($info === false || ($info[2] === $formatoFinal && max($info[0], $info[1]) <= $tipo->ladoMaximo())) {
+                return null;
+            }
+
+            $comprimido = $this->compresor->comprimir(new UploadedFile($temporal, basename($ruta), null, null, true), $tipo);
+            if ($comprimido === null || (int) $comprimido->getSize() >= (int) filesize($temporal)) {
+                return null;
+            }
+
+            $nueva = $this->disco()->putFile(dirname($ruta), $comprimido) ?: null;
+            if ($nueva !== null) {
+                $this->borrar($ruta);
+            }
+
+            return $nueva;
+        } finally {
+            @unlink($temporal);
+            if ($comprimido !== null) {
+                @unlink($comprimido->getPathname());
+            }
+        }
+    }
+
     public function existe(?string $ruta): bool
     {
         return $ruta !== null && $this->disco()->exists($ruta);

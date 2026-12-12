@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegistroHermanoService
 {
@@ -39,7 +40,13 @@ class RegistroHermanoService
         }
 
         $url = URL::temporarySignedRoute('portal.registro.confirmar', now()->addHours(self::HORAS_ENLACE), ['hermano' => $hermano->id, 'email' => $email]);
-        Notification::route('mail', $email)->notify(new ConfirmarRegistroHermano($hermano->nombre, $url));
+        try {
+            Notification::route('mail', $email)->notify(new ConfirmarRegistroHermano($hermano->nombre, $url));
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            throw new ReglaNegocioException(PortalService::ERROR_CORREO);
+        }
 
         return $hermano;
     }

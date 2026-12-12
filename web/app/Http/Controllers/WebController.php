@@ -9,6 +9,7 @@ use App\Services\AlmacenamientoService;
 use App\Services\ContenidoWebService;
 use App\Services\SolicitudAltaService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -84,6 +85,22 @@ class WebController extends Controller
     public function privacidad(): View
     {
         return $this->legal('Política de privacidad', 'web_privacidad', 'web.partials.privacidad-modelo');
+    }
+
+    public function mapaWeb(): Response
+    {
+        $paginas = ['web.inicio' => 'weekly', 'web.hermandad' => 'monthly', 'web.titulares' => 'monthly', 'web.patrimonio' => 'monthly', 'web.actos' => 'weekly', 'web.noticias' => 'weekly', 'web.alta' => 'yearly'];
+
+        return response()
+            ->view('web.sitemap', ['paginas' => $paginas, 'noticias' => $this->contenido->noticiasParaMapaWeb()])
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    public function robots(): Response
+    {
+        $lineas = ['User-agent: *', 'Disallow: /gestion', 'Disallow: /portal', 'Disallow: /login', '', 'Sitemap: '.route('web.sitemap')];
+
+        return response(implode("\n", $lineas)."\n")->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 
     public function avisoLegal(): View

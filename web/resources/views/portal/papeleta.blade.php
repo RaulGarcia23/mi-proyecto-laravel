@@ -92,6 +92,9 @@
             <div class="card">
                 <div class="card-header fw-semibold"><i class="bi bi-info-circle me-1"></i> Información</div>
                 <div class="card-body small">
+                    @if (! $estacion->fecha && ! $estacion->hora('hora_salida') && ! $estacion->solicitudes_desde)
+                        <p class="text-muted mb-0">Muy pronto publicaremos aquí la fecha y el plazo para pedir la papeleta.</p>
+                    @endif
                     <dl class="dato mb-0">
                         @if ($estacion->fecha)
                             <dt>Fecha</dt><dd>{{ ucfirst($estacion->fecha->translatedFormat('l j \d\e F \d\e Y')) }}</dd>

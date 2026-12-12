@@ -6,7 +6,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="@yield('descripcion', config('resucitado.nombre_oficial').' · '.config('resucitado.localidad'))">
     <title>@hasSection('titulo') @yield('titulo') · @endif {{ config('resucitado.nombre') }}</title>
+    <meta property="og:site_name" content="{{ config('resucitado.nombre') }}">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:type" content="@yield('og_tipo', 'website')">
+    <meta property="og:title" content="@hasSection('titulo')@yield('titulo')@else{{ config('resucitado.nombre') }}@endif">
+    <meta property="og:description" content="@yield('descripcion', config('resucitado.nombre_oficial').' · '.config('resucitado.localidad'))">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="@yield('og_imagen', asset('img/fondo-titulares.jpg'))">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/jpeg" href="{{ asset('img/escudo.jpg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/escudo.jpg') }}">
     <meta name="theme-color" content="#861117">
     <script>
         document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('tema') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -25,29 +34,34 @@
     ];
     $textosPie = app(\App\Services\AjusteService::class)->textosWeb();
 @endphp
-<nav class="navbar navbar-expand-lg web-nav sticky-top" data-bs-theme="dark">
+<nav class="navbar navbar-expand-lg web-nav sticky-top">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('web.inicio') }}">
-            <img src="{{ asset('img/escudo.jpg') }}" alt="Escudo" class="web-escudo">
-            <span class="lh-sm">{{ config('resucitado.nombre') }}<small class="d-block">{{ config('resucitado.localidad') }}</small></span>
+            <img src="{{ asset('img/escudo.jpg') }}" alt="Escudo" class="web-escudo" width="30" height="30">
+            <span>{{ config('resucitado.nombre') }}</span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-web" aria-controls="menu-web" aria-expanded="false" aria-label="Menú">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+        <div class="d-flex align-items-center gap-1 order-lg-last ms-auto ms-lg-2">
+            <button type="button" class="web-boton-tema" data-alternar-tema aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro"><i class="bi bi-moon-stars"></i></button>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-web" aria-controls="menu-web" aria-expanded="false" aria-label="Menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
         <div class="collapse navbar-collapse" id="menu-web">
-            <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+            <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                 @foreach ($enlacesWeb as $enlace)
                     <li class="nav-item">
                         <a @class(['nav-link', 'active' => request()->routeIs(...(array) $enlace['patron'])]) href="{{ route($enlace['ruta']) }}">{{ $enlace['texto'] }}</a>
                     </li>
                 @endforeach
             </ul>
-            <div class="ms-lg-3 d-flex gap-2">
-                @auth('portal')
-                    <a href="{{ route('portal.inicio') }}" class="btn btn-warning btn-sm px-3"><i class="bi bi-person-circle me-1"></i> Mi zona de hermano</a>
+            <div class="pb-3 pb-lg-0">
+                @if (auth('portal')->check())
+                    <a href="{{ route('portal.inicio') }}" class="web-pastilla web-pastilla-sm">Mi zona de hermano</a>
+                @elseif (auth('web')->check())
+                    <a href="{{ route('dashboard') }}" class="web-pastilla web-pastilla-sm">Ir a la gestión</a>
                 @else
-                    <a href="{{ route('portal.login') }}" class="btn btn-warning btn-sm px-3"><i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión</a>
-                @endauth
+                    <a href="{{ route('login') }}" class="web-pastilla web-pastilla-sm">Iniciar sesión</a>
+                @endif
             </div>
         </div>
     </div>
@@ -57,46 +71,43 @@
     @yield('contenido')
 </main>
 
-<footer class="web-pie mt-5">
-    <div class="container py-5">
-        <div class="row g-4">
+<footer class="web-pie">
+    <div class="container">
+        <div class="row g-4 py-5">
             <div class="col-lg-5">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <img src="{{ asset('img/escudo.jpg') }}" alt="" class="web-escudo web-escudo-grande">
-                    <div>
-                        <div class="fw-semibold">{{ config('resucitado.nombre') }}</div>
-                        <div class="small opacity-75 fst-italic">Resurrexit sicut dixit, alleluia</div>
-                    </div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <img src="{{ asset('img/escudo.jpg') }}" alt="" class="web-escudo" width="30" height="30">
+                    <span class="web-pie-nombre">{{ config('resucitado.nombre') }}</span>
                 </div>
-                <p class="small opacity-75 mb-0">{{ config('resucitado.nombre_oficial') }}</p>
+                <p class="mb-1">{{ config('resucitado.nombre_oficial') }}</p>
+                <p class="fst-italic mb-0">Resurrexit sicut dixit, alleluia</p>
             </div>
             <div class="col-sm-6 col-lg-4">
-                <h2 class="h6 text-uppercase opacity-75">Contacto</h2>
-                <ul class="list-unstyled small mb-0">
+                <h2>Contacto</h2>
+                <ul>
                     @if ($textosPie['web_sede'])
-                        <li class="mb-1"><i class="bi bi-geo-alt me-2"></i>{{ $textosPie['web_sede'] }}</li>
+                        <li>{{ $textosPie['web_sede'] }}</li>
                     @endif
                     @if ($textosPie['web_horario'])
-                        <li class="mb-1"><i class="bi bi-clock me-2"></i>{{ $textosPie['web_horario'] }}</li>
+                        <li>{{ $textosPie['web_horario'] }}</li>
                     @endif
                     @if ($textosPie['web_email'])
-                        <li class="mb-1"><i class="bi bi-envelope me-2"></i><a href="mailto:{{ $textosPie['web_email'] }}">{{ $textosPie['web_email'] }}</a></li>
+                        <li><a href="mailto:{{ $textosPie['web_email'] }}">{{ $textosPie['web_email'] }}</a></li>
                     @endif
                     @if ($textosPie['web_telefono'])
-                        <li class="mb-1"><i class="bi bi-telephone me-2"></i><a href="tel:{{ preg_replace('/[^0-9+]/', '', $textosPie['web_telefono']) }}">{{ $textosPie['web_telefono'] }}</a></li>
+                        <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $textosPie['web_telefono']) }}">{{ $textosPie['web_telefono'] }}</a></li>
                     @endif
-                    <li class="mb-1"><i class="bi bi-pin-map me-2"></i>{{ config('resucitado.localidad') }}</li>
+                    <li>{{ config('resucitado.localidad') }}</li>
                 </ul>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <h2 class="h6 text-uppercase opacity-75">Hermanos</h2>
-                <ul class="list-unstyled small">
-                    <li class="mb-1"><a href="{{ route('web.alta') }}">Hazte hermano</a></li>
-                    <li class="mb-1"><a href="{{ route('portal.login') }}">Zona de hermanos</a></li>
-                    <li class="mb-1"><a href="{{ route('portal.enlace') }}">Primer acceso / he olvidado mi contraseña</a></li>
-                    <li class="mb-1"><a href="{{ route('login') }}">Acceso de la junta de gobierno</a></li>
+                <h2>Hermanos</h2>
+                <ul>
+                    <li><a href="{{ route('web.alta') }}">Hazte hermano</a></li>
+                    <li><a href="{{ route('login') }}">Iniciar sesión</a></li>
+                    <li><a href="{{ route('portal.enlace') }}">Primer acceso o contraseña olvidada</a></li>
                 </ul>
-                <div class="d-flex gap-3 fs-5">
+                <div class="d-flex gap-3 fs-6 mt-3">
                     @if ($textosPie['web_instagram'])
                         <a href="{{ $textosPie['web_instagram'] }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
                     @endif
@@ -106,8 +117,7 @@
                 </div>
             </div>
         </div>
-        <hr class="opacity-25">
-        <div class="d-flex flex-wrap justify-content-between gap-2 small opacity-75">
+        <div class="web-pie-legal">
             <span>© {{ now()->year }} {{ config('resucitado.nombre') }}</span>
             <span><a href="{{ route('web.privacidad') }}">Política de privacidad</a> · <a href="{{ route('web.aviso-legal') }}">Aviso legal</a></span>
         </div>

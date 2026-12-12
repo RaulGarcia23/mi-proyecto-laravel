@@ -2,7 +2,7 @@
     @if ($noticia->imagen)
         <img src="{{ route('web.imagen.noticia', $noticia->id) }}" alt="" class="card-img-top web-tarjeta-imagen" loading="lazy">
     @else
-        <div class="web-tarjeta-imagen web-sin-imagen card-img-top"><img src="{{ asset('img/escudo.jpg') }}" alt=""></div>
+        <div class="web-tarjeta-imagen web-sin-imagen card-img-top"><img src="{{ asset('img/escudo.jpg') }}" alt="" width="90" height="90"></div>
     @endif
     <div class="card-body">
         <div class="small text-muted mb-1">

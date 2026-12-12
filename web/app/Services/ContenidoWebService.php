@@ -53,6 +53,12 @@ class ContenidoWebService
         return $this->noticias->paginarPublicadas($porPagina);
     }
 
+    /** @return Collection<int, Noticia> */
+    public function noticiasParaMapaWeb(): Collection
+    {
+        return $this->noticias->todasPublicadas();
+    }
+
     public function noticiaPublicada(string $slug): Noticia
     {
         return $this->noticias->publicadaPorSlug($slug) ?? abort(404);

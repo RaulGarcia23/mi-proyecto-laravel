@@ -42,6 +42,11 @@ class NoticiaDao extends EloquentDao implements NoticiaDaoInterface
         return $this->publicadas()->limit($limite)->get();
     }
 
+    public function todasPublicadas(): Collection
+    {
+        return $this->publicadas()->get(['id', 'slug', 'publicada_en', 'updated_at']);
+    }
+
     public function publicadaPorSlug(string $slug): ?Noticia
     {
         return $this->publicadas()->with('imagenes')->where('slug', $slug)->first();

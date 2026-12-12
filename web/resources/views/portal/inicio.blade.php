@@ -52,7 +52,7 @@
                         <dt>Correo</dt><dd>{{ $hermano->email }}</dd>
                         <dt>Teléfono</dt><dd>{{ $hermano->telefono ?: '—' }}</dd>
                         <dt>Domicilio</dt><dd>{{ $hermano->domicilio }}<br><span class="small text-muted">{{ $hermano->direccion_completa }}</span></dd>
-                        <dt>Hermano desde</dt><dd>{{ $hermano->fecha_alta?->translatedFormat('j \d\e F \d\e Y') ?? $hermano->anioAlta->nombre }}</dd>
+                        <dt>Hermano desde</dt><dd>{{ $hermano->fecha_alta?->translatedFormat('j \d\e F \d\e Y') ?? $hermano->anioAlta?->nombre }}</dd>
                     </dl>
                     <a href="{{ route('portal.datos') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i> Actualizar mis datos</a>
                 </div>

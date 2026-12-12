@@ -46,6 +46,51 @@ class AccesoHermanosTest extends TestCase
         $this->post('/portal/gestion')->assertForbidden();
     }
 
+    public function test_un_hermano_de_la_junta_entra_por_el_login_unico_en_la_gestion_y_en_su_zona(): void
+    {
+        $this->anioActualConImporte();
+        $hermano = Hermano::factory()->create(['email' => 'secretario@correo.es']);
+        CuentaPortal::query()->create(['email' => 'secretario@correo.es', 'password' => 'Secreta12345']);
+        $usuario = User::query()->create(['name' => $hermano->nombre_completo, 'hermano_id' => $hermano->id]);
+        $usuario->assignRole('secretaria');
+
+        $this->post('/login', ['email' => 'Secretario@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($usuario, 'web');
+        $this->assertAuthenticated('portal');
+        $this->get('/gestion')->assertOk()->assertSee('Mi zona de hermano');
+        $this->get('/portal')->assertOk()->assertSee('Ir a la gestión');
+        $this->get('/usuarios')->assertForbidden();
+
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest('web');
+        $this->assertGuest('portal');
+    }
+
+    public function test_un_hermano_sin_rol_entra_solo_en_su_zona_y_respeta_la_pagina_pedida(): void
+    {
+        $this->anioActualConImporte();
+        Hermano::factory()->create(['email' => 'pepe@correo.es']);
+        CuentaPortal::query()->create(['email' => 'pepe@correo.es', 'password' => 'Secreta12345']);
+
+        $this->get('/portal/cuotas')->assertRedirect(route('login'));
+        $this->post('/login', ['email' => 'pepe@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.cuotas'));
+        $this->assertAuthenticated('portal');
+        $this->assertGuest('web');
+    }
+
+    public function test_un_usuario_de_gestion_vinculado_a_un_hermano_tambien_entra_en_su_zona(): void
+    {
+        $this->anioActualConImporte();
+        $hermano = Hermano::factory()->create(['email' => 'admin.hermano@correo.es']);
+        $usuario = User::factory()->create(['email' => 'admin@resucitado.local', 'password' => 'Secreta12345', 'hermano_id' => $hermano->id]);
+        $usuario->assignRole('admin');
+
+        $this->post('/login', ['email' => 'admin@resucitado.local', 'password' => 'Secreta12345'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($usuario, 'web');
+        $this->assertAuthenticated('portal');
+        $this->get('/portal')->assertOk()->assertSee($hermano->nombre_completo);
+    }
+
     public function test_no_se_puede_quitar_el_ultimo_administrador_ni_dar_acceso_a_un_hermano_de_baja(): void
     {
         $this->anioActualConImporte();

@@ -10,13 +10,15 @@ const aplicarColoresGraficas = () => {
 };
 
 const inicializarTema = () => {
-    const boton = document.querySelector('[data-alternar-tema]');
-    if (!boton) return;
+    const botones = document.querySelectorAll('[data-alternar-tema]');
+    if (!botones.length) return;
     const pintarIcono = () => {
         const oscuro = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        boton.querySelector('i').className = oscuro ? 'bi bi-sun' : 'bi bi-moon-stars';
+        botones.forEach((boton) => {
+            boton.querySelector('i').className = oscuro ? 'bi bi-sun' : 'bi bi-moon-stars';
+        });
     };
-    boton.addEventListener('click', () => {
+    botones.forEach((boton) => boton.addEventListener('click', () => {
         const nuevo = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-bs-theme', nuevo);
         localStorage.setItem('tema', nuevo);
@@ -28,8 +30,42 @@ const inicializarTema = () => {
             }
             grafico.update();
         });
-    });
+    }));
     pintarIcono();
+};
+
+const inicializarVerContrasena = () => {
+    document.querySelectorAll('input[type="password"]').forEach((entrada) => {
+        let contenedor = entrada.parentElement;
+        if (!contenedor?.classList.contains('form-floating')) {
+            contenedor = document.createElement('div');
+            entrada.before(contenedor);
+            contenedor.appendChild(entrada);
+        }
+        contenedor.classList.add('campo-contrasena');
+
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'boton-ojo';
+        boton.innerHTML = '<i class="bi bi-eye"></i>';
+        const pintar = (visible) => {
+            boton.querySelector('i').className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+            boton.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            boton.title = boton.getAttribute('aria-label');
+        };
+        boton.addEventListener('click', () => {
+            const visible = entrada.type === 'password';
+            entrada.type = visible ? 'text' : 'password';
+            pintar(visible);
+            entrada.focus();
+        });
+        entrada.form?.addEventListener('submit', () => {
+            entrada.type = 'password';
+            pintar(false);
+        });
+        pintar(false);
+        entrada.after(boton);
+    });
 };
 
 const inicializarEstilo = () => {
@@ -415,6 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
     aplicarColoresGraficas();
     inicializarTema();
     inicializarEstilo();
+    inicializarVerContrasena();
     inicializarMenuGrupos();
     inicializarConfirmaciones();
     registrarVisita();

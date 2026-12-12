@@ -39,21 +39,21 @@ class AccesoLocalAutomaticoTest extends TestCase
     {
         $this->usuarioConRol('admin');
 
-        $this->get('http://localhost/')->assertRedirect('/login');
+        $this->get('http://localhost/gestion')->assertRedirect('/login');
         $this->assertGuest();
 
         $this->activar();
-        $this->get('http://192.168.1.20/')->assertRedirect();
+        $this->get('http://192.168.1.20/gestion')->assertRedirect();
         $this->assertGuest();
-        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.20'])->get('http://localhost/')->assertRedirect();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.20'])->get('http://localhost/gestion')->assertRedirect();
         $this->assertGuest();
-        $this->withHeader('X-Forwarded-For', '8.8.8.8')->get('http://localhost/')->assertRedirect();
+        $this->withHeader('X-Forwarded-For', '8.8.8.8')->get('http://localhost/gestion')->assertRedirect();
         $this->assertGuest();
-        $this->get('http://web-de-otro.example/')->assertRedirect();
+        $this->get('http://web-de-otro.example/gestion')->assertRedirect();
         $this->assertGuest();
 
         $this->app['env'] = 'production';
-        $this->get('http://localhost/')->assertRedirect();
+        $this->get('http://localhost/gestion')->assertRedirect();
         $this->assertGuest();
     }
 

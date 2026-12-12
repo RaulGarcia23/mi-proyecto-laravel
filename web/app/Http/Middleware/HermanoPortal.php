@@ -23,7 +23,7 @@ class HermanoPortal
     {
         $cuenta = Auth::guard('portal')->user();
         if (! $cuenta instanceof CuentaPortal) {
-            return redirect()->route('portal.login');
+            return redirect()->route('login');
         }
 
         $hermanos = $this->portal->hermanosDe($cuenta->email);
@@ -31,7 +31,7 @@ class HermanoPortal
             Auth::guard('portal')->logout();
             $request->session()->forget(PortalService::SESION_HERMANO);
 
-            return redirect()->route('portal.login')->with('error', 'Tu correo ya no está asociado a ningún hermano activo. Ponte en contacto con secretaría.');
+            return redirect()->route('login')->with('error', 'Tu correo ya no está asociado a ningún hermano activo. Ponte en contacto con secretaría.');
         }
 
         $elegido = (int) $request->session()->get(PortalService::SESION_HERMANO);

@@ -2,6 +2,10 @@
 
 @section('titulo', $noticia->titulo)
 @section('descripcion', $noticia->entradilla(155))
+@section('og_tipo', 'article')
+@if ($noticia->imagen)
+    @section('og_imagen', route('web.imagen.noticia', $noticia->id))
+@endif
 
 @section('contenido')
     <article class="container py-5" style="max-width: 860px">

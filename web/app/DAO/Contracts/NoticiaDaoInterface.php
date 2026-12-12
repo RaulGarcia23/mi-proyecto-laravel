@@ -21,6 +21,9 @@ interface NoticiaDaoInterface extends DaoInterface
     /** @return Collection<int, Noticia> */
     public function ultimasPublicadas(int $limite): Collection;
 
+    /** @return Collection<int, Noticia> */
+    public function todasPublicadas(): Collection;
+
     public function publicadaPorSlug(string $slug): ?Noticia;
 
     public function publicadaPorId(int $id): ?Noticia;

@@ -11,6 +11,7 @@ use App\Models\SitioCortejo;
 use App\Models\SolicitudPapeleta;
 use App\Models\Trono;
 use App\Notifications\EnlaceAccesoPortal;
+use App\Services\PortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -31,8 +32,9 @@ class PortalHermanosTest extends TestCase
 
     public function test_un_invitado_va_al_acceso_de_hermanos(): void
     {
-        $this->get('/portal')->assertRedirect(route('portal.login'));
-        $this->get('/portal/acceso')->assertOk()->assertSee('Zona de hermanos')->assertDontSee('Continuar con Google');
+        $this->get('/portal')->assertRedirect(route('login'));
+        $this->get('/portal/acceso')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertSee('Correo electrónico')->assertDontSee('Continuar con Google');
     }
 
     public function test_acceso_con_correo_y_contrasena(): void
@@ -40,14 +42,15 @@ class PortalHermanosTest extends TestCase
         $hermano = Hermano::factory()->create(['numero' => 7, 'email' => ' Ana@Correo.es ']);
         CuentaPortal::query()->create(['email' => 'ana@correo.es', 'password' => 'Secreta12345']);
 
-        $this->post('/portal/acceso', ['email' => 'ana@correo.es', 'password' => 'mala'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'ana@correo.es', 'password' => 'mala'])->assertSessionHasErrors('email');
         $this->assertGuest('portal');
 
-        $this->post('/portal/acceso', ['email' => 'ANA@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.inicio'));
+        $this->post('/login', ['email' => 'ANA@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.inicio'));
         $this->assertAuthenticated('portal');
         $this->assertGuest('web');
         $this->get('/portal')->assertOk()->assertSee($hermano->nombre_completo)->assertSee('Hermano nº 7');
         $this->get('/portal/acceso')->assertRedirect(route('portal.inicio'));
+        $this->get('/login')->assertRedirect(route('portal.inicio'));
         $this->get('/gestion')->assertRedirect(route('login'));
 
         $this->post('/portal/salir')->assertRedirect(route('web.inicio'));
@@ -59,8 +62,8 @@ class PortalHermanosTest extends TestCase
         Hermano::factory()->deBaja()->create(['email' => 'baja@correo.es']);
         CuentaPortal::query()->create(['email' => 'baja@correo.es', 'password' => 'Secreta12345']);
 
-        $this->from('/portal/acceso')->post('/portal/acceso', ['email' => 'baja@correo.es', 'password' => 'Secreta12345'])
-            ->assertRedirect('/portal/acceso')
+        $this->from('/login')->post('/login', ['email' => 'baja@correo.es', 'password' => 'Secreta12345'])
+            ->assertRedirect('/login')
             ->assertSessionHas('error');
         $this->assertGuest('portal');
     }
@@ -93,6 +96,16 @@ class PortalHermanosTest extends TestCase
         $this->assertTrue(password_verify('NuevaClave123', (string) $cuenta->fresh()?->password));
     }
 
+    public function test_si_el_servidor_de_correo_falla_se_avisa_sin_error(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.scheme' => null, 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 2]);
+        Hermano::factory()->create(['email' => 'luis@correo.es']);
+
+        $this->from('/portal/acceso/enlace')->post('/portal/acceso/enlace', ['email' => 'luis@correo.es'])
+            ->assertRedirect('/portal/acceso/enlace')
+            ->assertSessionHas('error', PortalService::ERROR_CORREO);
+    }
+
     public function test_acceso_con_google_si_el_correo_es_de_un_hermano(): void
     {
         config(['services.google.client_id' => 'cliente', 'services.google.client_secret' => 'secreto']);
@@ -104,13 +117,13 @@ class PortalHermanosTest extends TestCase
                 ->push(['email' => 'desconocido@gmail.com', 'email_verified' => true]),
         ]);
 
-        $this->get('/portal/acceso')->assertSee('Continuar con Google')->assertDontSee('Continuar con Microsoft');
+        $this->get('/login')->assertSee('Continuar con Google')->assertDontSee('Continuar con Microsoft');
 
         $redireccion = $this->get('/portal/acceso/google');
         $this->assertStringStartsWith('https://accounts.google.com/o/oauth2/v2/auth?', (string) $redireccion->headers->get('Location'));
         $estado = session('portal.oauth.state');
 
-        $this->get('/portal/acceso/google/vuelta?state=otro&code=abc')->assertRedirect(route('portal.login'))->assertSessionHas('error');
+        $this->get('/portal/acceso/google/vuelta?state=otro&code=abc')->assertRedirect(route('login'))->assertSessionHas('error');
         $this->assertGuest('portal');
 
         $this->get('/portal/acceso/google');
@@ -124,7 +137,7 @@ class PortalHermanosTest extends TestCase
         $this->get('/portal/acceso/google');
         $estado = session('portal.oauth.state');
         $this->get("/portal/acceso/google/vuelta?state={$estado}&code=def")
-            ->assertRedirect(route('portal.login'))
+            ->assertRedirect(route('login'))
             ->assertSessionHas('error', 'El correo desconocido@gmail.com no tiene ningún hermano asignado. Si eres hermano, regístralo en «¿Eres hermano pero nunca diste tu correo?» o pide en secretaría que lo añadan a tu ficha.');
         $this->assertGuest('portal');
     }
@@ -132,11 +145,11 @@ class PortalHermanosTest extends TestCase
     public function test_microsoft_no_se_ofrece_con_tenant_multiempresa(): void
     {
         config(['services.microsoft.client_id' => 'cliente', 'services.microsoft.client_secret' => 'secreto', 'services.microsoft.tenant' => 'common']);
-        $this->get('/portal/acceso')->assertDontSee('Continuar con Microsoft');
+        $this->get('/login')->assertDontSee('Continuar con Microsoft');
         $this->get('/portal/acceso/microsoft')->assertNotFound();
 
         config(['services.microsoft.tenant' => 'consumers']);
-        $this->get('/portal/acceso')->assertSee('Continuar con Microsoft');
+        $this->get('/login')->assertSee('Continuar con Microsoft');
         $this->assertStringStartsWith('https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?', (string) $this->get('/portal/acceso/microsoft')->headers->get('Location'));
     }
 
@@ -251,7 +264,7 @@ class PortalHermanosTest extends TestCase
         $hermano = Hermano::factory()->create(['email' => 'ana@correo.es']);
         $cuenta = CuentaPortal::query()->create(['email' => 'ana@correo.es', 'password' => 'Secreta12345']);
 
-        $this->post('/portal/acceso', ['email' => 'ana@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.inicio'));
+        $this->post('/login', ['email' => 'ana@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.inicio'));
         $acceso = Activity::query()->where('log_name', 'portal')->sole();
         $this->assertSame(['Acceso a la zona de hermanos (contraseña)', $cuenta->id], [$acceso->description, $acceso->causer_id]);
 
@@ -272,7 +285,7 @@ class PortalHermanosTest extends TestCase
     public function test_quien_entra_sin_contrasena_puede_crearla(): void
     {
         Hermano::factory()->create(['email' => 'pablo@correo.es']);
-        $cuenta = CuentaPortal::query()->create(['email' => 'pablo@correo.es']);
+        $cuenta = CuentaPortal::query()->create(['email' => 'pablo@correo.es'])->refresh();
         $this->actingAs($cuenta, 'portal');
 
         $this->get('/portal/contrasena')->assertOk()->assertSee('Crear una contraseña')->assertDontSee('Contraseña actual');

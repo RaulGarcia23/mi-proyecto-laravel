@@ -48,7 +48,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="card-footer bg-body">
+                <div class="card-footer border-0 pt-0 pb-4">
                     <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Guardar cambios</button>
                 </div>
             </form>

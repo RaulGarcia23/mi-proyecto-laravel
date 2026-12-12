@@ -49,6 +49,8 @@ Route::pattern('hermanoId', '[0-9]+');
 
 Route::controller(WebController::class)->name('web.')->group(function () {
     Route::get('/', 'inicio')->name('inicio');
+    Route::get('sitemap.xml', 'mapaWeb')->name('sitemap');
+    Route::get('robots.txt', 'robots')->name('robots');
     Route::get('la-hermandad', 'hermandad')->name('hermandad');
     Route::get('titulares', 'titulares')->name('titulares');
     Route::get('patrimonio', 'patrimonio')->name('patrimonio');
@@ -67,9 +69,9 @@ Route::controller(WebController::class)->name('web.')->group(function () {
 });
 
 Route::prefix('portal')->name('portal.')->group(function () {
+    Route::redirect('acceso', '/login')->middleware('guest:portal')->name('login');
+
     Route::middleware('guest:portal')->controller(PortalAccesoController::class)->group(function () {
-        Route::get('acceso', 'mostrar')->name('login');
-        Route::post('acceso', 'entrar')->middleware('throttle:20,1')->name('entrar');
         Route::get('acceso/enlace', 'pedirEnlace')->name('enlace');
         Route::post('acceso/enlace', 'enviarEnlace')->middleware('throttle:6,1')->name('enlace.enviar');
         Route::get('registro', 'registro')->name('registro');
@@ -102,10 +104,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
     });
 });
 
-Route::middleware('guest:web')->group(function () {
-    Route::get('login', [LoginController::class, 'mostrar'])->name('login');
-    Route::post('login', [LoginController::class, 'entrar'])->middleware('throttle:20,1')->name('login.entrar');
-});
+Route::get('login', [LoginController::class, 'mostrar'])->name('login');
+Route::post('login', [LoginController::class, 'entrar'])->middleware('throttle:20,1')->name('login.entrar');
 
 Route::get('calendario/{token}.ics', [AgendaController::class, 'ics'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]+')->name('agenda.ics');
 

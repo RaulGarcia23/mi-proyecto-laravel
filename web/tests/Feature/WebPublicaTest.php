@@ -116,6 +116,23 @@ class WebPublicaTest extends TestCase
         $this->get('/privacidad')->assertOk()->assertSee('<h2>Nuestros datos</h2>', false)->assertSee('<strong>mucho cuidado</strong>', false)->assertDontSee('Texto modelo');
     }
 
+    public function test_mapa_web_y_robots_para_los_buscadores(): void
+    {
+        $this->anioActualConImporte();
+        Noticia::query()->create(['titulo' => 'Publicada', 'slug' => 'publicada', 'cuerpo' => 'Texto', 'publicada' => true, 'publicada_en' => now()->subDay()]);
+        Noticia::query()->create(['titulo' => 'Borrador', 'slug' => 'borrador', 'cuerpo' => 'Texto', 'publicada' => false]);
+
+        $this->get('/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+            ->assertSee('<loc>'.route('web.noticia', 'publicada').'</loc>', false)
+            ->assertSee('<loc>'.route('web.titulares').'</loc>', false)
+            ->assertDontSee('borrador');
+
+        $this->get('/robots.txt')->assertOk()
+            ->assertSee('Disallow: /gestion')
+            ->assertSee('Sitemap: '.route('web.sitemap'));
+    }
+
     public function test_el_formato_de_las_noticias_es_seguro(): void
     {
         $this->anioActualConImporte();
@@ -127,7 +144,7 @@ class WebPublicaTest extends TestCase
         $this->get('/noticias/con-formato')->assertOk()
             ->assertSee('<strong>mundo</strong><br>', false)
             ->assertSee('href="https://ejemplo.es"', false)
-            ->assertDontSee('<script>', false)
+            ->assertDontSee('<script>alert(1)', false)
             ->assertDontSee('javascript:', false);
         $this->assertSame('Hola mundo segunda línea malo y bueno', Noticia::query()->sole()->entradilla());
     }

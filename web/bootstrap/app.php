@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'portal.hermano' => HermanoPortal::class,
         ]);
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('portal.*') ? route('portal.login') : route('login'));
+        $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('portal.*') ? route('portal.inicio') : route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

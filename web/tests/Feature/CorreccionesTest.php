@@ -214,7 +214,7 @@ class CorreccionesTest extends TestCase
         $this->assertSame([[6, 1, 1], [5, 1, 2], [4, 2, 1], [3, 2, 2], [2, 3, 1], [1, 3, 2]], $tramos());
         $this->assertSame([9, null], [$suelta->fresh()?->tramo, $suelta->fresh()?->orden]);
 
-        $this->post('/papeletas/organizar', $base + ['criterio' => 'altura', 'tramos' => 2, 'primer_tramo' => 2])->assertSessionHas('ok');
+        $this->post('/papeletas/organizar', ['criterio' => 'altura', 'tramos' => 2, 'primer_tramo' => 2] + $base)->assertSessionHas('ok');
         $this->assertSame([[6, 2, 1], [5, 2, 2], [4, 2, 3], [3, 3, 1], [2, 3, 2], [1, 3, 3]], $tramos());
 
         $this->post('/papeletas/organizar', $base + ['criterio' => 'antiguedad', 'solo_sin_tramo' => '1'])->assertSessionHas('error', 'No hay papeletas de esos sitios en ese paso sin tramo asignado.');

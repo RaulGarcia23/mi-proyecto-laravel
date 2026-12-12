@@ -29,7 +29,7 @@
                         <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
                     </div>
                 </div>
-                <div class="card-footer bg-body">
+                <div class="card-footer border-0 pt-0 pb-4">
                     <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Guardar</button>
                 </div>
             </form>

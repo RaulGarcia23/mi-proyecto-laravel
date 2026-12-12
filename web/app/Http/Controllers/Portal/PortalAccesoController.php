@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Portal;
 
 use App\Exceptions\ReglaNegocioException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\PortalLoginRequest;
-use App\Models\CuentaPortal;
+use App\Http\Middleware\AccesoLocalAutomatico;
+use App\Services\AccesoService;
 use App\Services\OAuthService;
 use App\Services\PortalService;
 use App\Services\RegistroHermanoService;
@@ -20,25 +20,8 @@ class PortalAccesoController extends Controller
     public function __construct(
         private readonly PortalService $portal,
         private readonly OAuthService $oauth,
+        private readonly AccesoService $acceso,
     ) {}
-
-    public function mostrar(): View
-    {
-        return view('portal.acceso.login', ['proveedores' => $this->oauth->disponibles()]);
-    }
-
-    public function entrar(PortalLoginRequest $request): RedirectResponse
-    {
-        $cuenta = $request->autenticar();
-
-        if ($this->portal->hermanosDe($cuenta->email)->isEmpty()) {
-            Auth::guard('portal')->logout();
-
-            return back()->withInput($request->only('email'))->with('error', 'Este correo ya no está asociado a ningún hermano activo. Ponte en contacto con secretaría.');
-        }
-
-        return $this->dentro($request, $cuenta, 'contraseña');
-    }
 
     public function pedirEnlace(): View
     {
@@ -71,11 +54,11 @@ class PortalAccesoController extends Controller
         try {
             $cuenta = $registro->confirmar($request->integer('hermano'), (string) $request->query('email'));
         } catch (ReglaNegocioException $e) {
-            return redirect()->route('portal.login')->with('error', $e->getMessage());
+            return redirect()->route('login')->with('error', $e->getMessage());
         }
 
         Auth::guard('portal')->login($cuenta);
-        $this->dentro($request, $cuenta, 'registro de correo');
+        $this->acceso->entrarComoHermano($request, $cuenta, 'registro de correo');
 
         return redirect()->route('portal.contrasena')->with('ok', 'Correo confirmado. Ahora crea tu contraseña; si tu correo es de Gmail o de Outlook/Hotmail también podrás entrar con Google o Microsoft.');
     }
@@ -108,7 +91,8 @@ class PortalAccesoController extends Controller
 
         Auth::guard('portal')->login($cuenta);
 
-        return $this->dentro($request, $cuenta, 'enlace por correo', 'Contraseña guardada. ¡Bienvenido a la zona de hermanos!');
+        return $this->acceso->destino($request, $this->acceso->entrarComoHermano($request, $cuenta, 'enlace por correo'))
+            ->with('ok', 'Contraseña guardada. ¡Bienvenido a la zona de hermanos!');
     }
 
     public function redirigir(Request $request, string $proveedor): RedirectResponse
@@ -121,45 +105,23 @@ class PortalAccesoController extends Controller
         try {
             $email = $this->oauth->emailVerificado($proveedor, $request);
         } catch (ReglaNegocioException $e) {
-            return redirect()->route('portal.login')->with('error', $e->getMessage());
+            return redirect()->route('login')->with('error', $e->getMessage());
         }
 
         $cuenta = $this->portal->cuentaParaEmail($email);
         if ($cuenta === null) {
-            return redirect()->route('portal.login')->with('error', "El correo {$email} no tiene ningún hermano asignado. Si eres hermano, regístralo en «¿Eres hermano pero nunca diste tu correo?» o pide en secretaría que lo añadan a tu ficha.");
+            return redirect()->route('login')->with('error', "El correo {$email} no tiene ningún hermano asignado. Si eres hermano, regístralo en «¿Eres hermano pero nunca diste tu correo?» o pide en secretaría que lo añadan a tu ficha.");
         }
 
         Auth::guard('portal')->login($cuenta);
 
-        return $this->dentro($request, $cuenta, OAuthService::PROVEEDORES[$proveedor]);
+        return $this->acceso->destino($request, $this->acceso->entrarComoHermano($request, $cuenta, OAuthService::PROVEEDORES[$proveedor]));
     }
 
     public function salir(Request $request): RedirectResponse
     {
-        Auth::guard('portal')->logout();
-        $request->session()->forget(PortalService::SESION_HERMANO);
-        $request->session()->regenerate();
-        $request->session()->regenerateToken();
+        $this->acceso->salir($request);
 
-        return redirect()->route('web.inicio')->with('ok', 'Has cerrado la sesión de la zona de hermanos.');
-    }
-
-    private function dentro(Request $request, CuentaPortal $cuenta, string $metodo, ?string $mensaje = null): RedirectResponse
-    {
-        $request->session()->regenerate();
-        $request->session()->forget(PortalService::SESION_HERMANO);
-        $this->portal->registrarAcceso($cuenta, $metodo, $request->ip());
-
-        $inicio = route('portal.inicio');
-        $intencion = $request->session()->get('url.intended');
-        if (is_string($intencion) && str_starts_with($intencion, $inicio)) {
-            $request->session()->forget('url.intended');
-        } else {
-            $intencion = $inicio;
-        }
-
-        $respuesta = redirect()->to($intencion);
-
-        return $mensaje === null ? $respuesta : $respuesta->with('ok', $mensaje);
+        return redirect()->route('web.inicio')->with('ok', 'Has cerrado la sesión.')->withCookie(cookie(AccesoLocalAutomatico::COOKIE_PAUSA, '1'));
     }
 }
