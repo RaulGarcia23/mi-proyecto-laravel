@@ -131,15 +131,21 @@ class LoteriaController extends Controller
 
     public function entregar(Request $request, int $talonarioId): RedirectResponse
     {
-        $datos = $request->validate([
-            'hermano_id' => ['nullable', 'integer', 'exists:hermanos,id'],
-            'numero_hermano' => ['nullable', 'integer', 'min:1'],
-            'responsable' => ['nullable', 'string', 'max:150'],
-            'fecha_entrega' => ['nullable', 'date'],
-        ], [], ['numero_hermano' => 'nº de hermano', 'hermano_id' => 'hermano']);
+        $datos = $request->validate($this->reglasEntrega(), [], ['numero_hermano' => 'nº de hermano', 'hermano_id' => 'hermano']);
         $talonario = $this->loteria->entregar($this->loteria->talonario($talonarioId), $datos);
 
         return back()->with('ok', "Talonario {$talonario->numero} entregado.");
+    }
+
+    public function entregarVarios(Request $request, int $id): RedirectResponse
+    {
+        $datos = $request->validate($this->reglasEntrega() + [
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ], ['ids.required' => 'Marca al menos un talonario.'], ['numero_hermano' => 'nº de hermano', 'hermano_id' => 'hermano']);
+        $total = $this->loteria->entregarVarios($this->loteria->obtener($id), array_values(array_map('intval', $datos['ids'])), $datos);
+
+        return back()->with('ok', $total === 1 ? '1 talonario entregado.' : "{$total} talonarios entregados.");
     }
 
     public function liquidar(Request $request, int $talonarioId): RedirectResponse
@@ -189,6 +195,17 @@ class LoteriaController extends Controller
         }
 
         return $exportador->pdfEnLinea('pdf.loteria', ['sorteo' => $sorteo, 'resumen' => $this->loteria->resumen($sorteo)], 'loteria-'.$sorteo->id);
+    }
+
+    /** @return array<string, list<string>> */
+    private function reglasEntrega(): array
+    {
+        return [
+            'hermano_id' => ['nullable', 'integer', 'exists:hermanos,id'],
+            'numero_hermano' => ['nullable', 'integer', 'min:1'],
+            'responsable' => ['nullable', 'string', 'max:150'],
+            'fecha_entrega' => ['nullable', 'date'],
+        ];
     }
 
     /** @return array<string, mixed> */

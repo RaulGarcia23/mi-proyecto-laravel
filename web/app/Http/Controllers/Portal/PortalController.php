@@ -56,7 +56,7 @@ class PortalController extends Controller
     {
         $hermano = $this->hermano($request);
 
-        return view('portal.datos', ['hermano' => $hermano, 'solicitudBaja' => $bajas->pendienteDe($hermano)]);
+        return view('portal.datos', ['hermano' => $hermano, 'cuentaPortal' => $this->cuenta($request), 'solicitudBaja' => $bajas->pendienteDe($hermano)]);
     }
 
     public function descargarDatos(Request $request, HermanoService $hermanos, ProteccionDatosService $proteccion, ExportadorService $exportador): Response
@@ -91,6 +91,34 @@ class PortalController extends Controller
         $this->portal->actualizarDatos($this->hermano($request), $request->validated());
 
         return redirect()->route('portal.datos')->with('ok', 'Tus datos se han actualizado. ¡Gracias!');
+    }
+
+    public function guardarEmail(Request $request): RedirectResponse
+    {
+        $cuenta = $this->cuenta($request);
+        $hermano = $this->hermano($request);
+        $datos = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:255', 'confirmed'],
+            'password_actual' => $cuenta->password === null ? ['nullable'] : ['required', 'current_password:portal'],
+        ], [], ['email' => 'nuevo correo', 'password_actual' => 'contraseña actual']);
+
+        $email = PortalService::normalizarEmail($datos['email']);
+        if ($this->portal->cambiarEmail($cuenta, $hermano, $email, $request->ip())) {
+            return redirect()->route('portal.datos')->with('ok', "Correo cambiado. A partir de ahora entra con {$email}.");
+        }
+
+        $aviso = "La ficha de {$hermano->nombre_completo} ya usa el correo {$email}. Para verla, entra con ese correo.";
+        if ($this->portal->hermanosDe($cuenta->email)->isEmpty()) {
+            Auth::guard('portal')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('ok', $aviso);
+        }
+
+        $request->session()->forget(PortalService::SESION_HERMANO);
+
+        return redirect()->route('portal.inicio')->with('ok', $aviso);
     }
 
     public function papeleta(Request $request, SelectoresService $selectores): View

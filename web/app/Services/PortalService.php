@@ -18,6 +18,8 @@ use App\Models\ReciboCuota;
 use App\Models\SitioCortejo;
 use App\Models\SolicitudPapeleta;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
@@ -31,7 +33,12 @@ class PortalService
 
     public const ERROR_CORREO = 'Ahora mismo no podemos enviar correos. Inténtalo dentro de un rato o ponte en contacto con secretaría.';
 
-    public const CAMPOS_EDITABLES = ['telefono', 'domicilio', 'codigo_postal', 'localidad', 'provincia', 'consentimiento_imagen', 'consentimiento_comunicaciones'];
+    public const CAMPOS_EDITABLES = [
+        'nombre', 'apellido1', 'apellido2', 'dni', 'sexo', 'fecha_nacimiento',
+        'telefono', 'domicilio', 'codigo_postal', 'localidad', 'provincia',
+        'iban', 'titular_nombre', 'titular_dni',
+        'consentimiento_imagen', 'consentimiento_comunicaciones',
+    ];
 
     public function __construct(
         private readonly HermanoDaoInterface $hermanos,
@@ -118,7 +125,45 @@ class PortalService
     /** @param array<string, mixed> $datos */
     public function actualizarDatos(Hermano $hermano, array $datos): Hermano
     {
-        return $this->hermanos->actualizar($hermano, array_intersect_key($datos, array_flip(self::CAMPOS_EDITABLES)));
+        $datos = array_intersect_key($datos, array_flip(self::CAMPOS_EDITABLES));
+
+        if (array_key_exists('iban', $datos)) {
+            if (empty($datos['iban'])) {
+                unset($datos['iban']);
+            } elseif ($datos['iban'] !== $hermano->iban) {
+                $datos['bic'] = null;
+                $datos['fecha_mandato'] = Carbon::today();
+            }
+        }
+
+        return $this->hermanos->actualizar($hermano, $datos);
+    }
+
+    public function cambiarEmail(CuentaPortal $cuenta, Hermano $hermano, string $email, ?string $ip): bool
+    {
+        $email = self::normalizarEmail($email);
+        if ($email === self::normalizarEmail((string) $hermano->email)) {
+            throw new ReglaNegocioException('Ese ya es tu correo.');
+        }
+
+        return DB::transaction(function () use ($cuenta, $hermano, $email, $ip) {
+            $anterior = $cuenta->email;
+            $this->hermanos->actualizar($hermano, ['email' => $email]);
+
+            $destino = $this->cuentas->buscarPorEmail($email);
+            $sigueEnEstaCuenta = $destino === null && $this->hermanosDe($anterior)->isEmpty();
+            if ($sigueEnEstaCuenta) {
+                $this->cuentas->actualizar($cuenta, ['email' => $email]);
+            } elseif ($destino === null) {
+                $this->cuentas->crear(['email' => $email, 'password' => $cuenta->password]);
+            }
+
+            activity('portal')->performedOn($cuenta)->causedBy($cuenta)
+                ->withProperties(['ip' => $ip, 'hermano' => $hermano->numero, 'anterior' => $anterior, 'nuevo' => $email])
+                ->log('Cambio de correo electrónico desde la zona de hermanos');
+
+            return $sigueEnEstaCuenta;
+        });
     }
 
     public function estacionActual(): Estacion

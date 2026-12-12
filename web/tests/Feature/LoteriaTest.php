@@ -102,6 +102,36 @@ class LoteriaTest extends TestCase
         $this->post("/loteria/{$sorteo->id}/renumerar", ['desde' => 5])->assertForbidden();
     }
 
+    public function test_entregar_varios_talonarios_a_la_misma_persona(): void
+    {
+        $this->anioActualConImporte();
+        $hermano = Hermano::factory()->create(['numero' => 12]);
+        $sorteo = SorteoLoteria::query()->create(['nombre' => 'Navidad', 'precio' => 5, 'donativo' => 1]);
+        $otro = SorteoLoteria::query()->create(['nombre' => 'El Niño', 'precio' => 5, 'donativo' => 1]);
+        $this->entrarComo('tesoreria');
+
+        $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 4, 'participaciones' => 10, 'desde' => 80]);
+        $this->post("/loteria/{$otro->id}/talonarios", ['cantidad' => 1, 'participaciones' => 10]);
+        [$t80, $t81, $t82, $t83] = Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->orderBy('numero')->get()->all();
+        $ajeno = Talonario::query()->where('sorteo_loteria_id', $otro->id)->sole();
+
+        $this->get("/loteria/{$sorteo->id}")->assertOk()->assertSee('Entregar varios a una persona');
+        $this->post("/loteria/{$sorteo->id}/entregar", ['hermano_id' => $hermano->id])->assertSessionHasErrors('ids');
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$ajeno->id], 'hermano_id' => $hermano->id])->assertSessionHas('error', 'Marca al menos un talonario.');
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$t80->id, $t81->id, $t82->id]])->assertSessionHas('error', 'Elige un hermano de la lista o escribe el nombre de quien se lleva el talonario.');
+        $this->assertSame(0, Talonario::query()->whereNotNull('fecha_entrega')->count());
+
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$t80->id, $t81->id, $t82->id, $ajeno->id], 'hermano_id' => $hermano->id])->assertSessionHas('ok', '3 talonarios entregados.');
+        $this->assertSame([$hermano->id, $hermano->id, $hermano->id, null, null], [$t80->fresh()?->hermano_id, $t81->fresh()?->hermano_id, $t82->fresh()?->hermano_id, $t83->fresh()?->hermano_id, $ajeno->fresh()?->hermano_id]);
+        $this->get("/loteria/{$sorteo->id}")->assertSee('ya tiene 3');
+
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$t82->id, $t83->id], 'responsable' => 'Bar Paco'])->assertSessionHas('error', 'El talonario nº 82 está entregado; anula antes la entrega.');
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$t83->id], 'responsable' => 'Bar Paco'])->assertSessionHas('ok', '1 talonario entregado.');
+
+        $this->entrarComo('consulta');
+        $this->post("/loteria/{$sorteo->id}/entregar", ['ids' => [$t83->id], 'hermano_id' => $hermano->id])->assertForbidden();
+    }
+
     public function test_borrar_varios_talonarios_y_cambiar_cuantos_hay(): void
     {
         $this->anioActualConImporte();

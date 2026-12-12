@@ -119,11 +119,18 @@
                     @if ($sorteo->talonarios->isNotEmpty())
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <span class="fw-semibold">{{ $sorteo->talonarios->count() }} talonarios</span>
-                            <form id="eliminar-talonarios" method="post" action="{{ route('loteria.talonarios.destroy-varios', $sorteo->id) }}" data-confirmar="¿Eliminar los talonarios marcados?">
-                                @csrf
-                                @method('delete')
-                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i> Eliminar marcados</button>
-                            </form>
+                            <div class="d-flex gap-2">
+                                @if ($sorteo->talonarios->contains(fn ($t) => ! $t->entregado()))
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal-entregar" data-titulo="Entregar talonarios" data-marcar="">
+                                        <i class="bi bi-people me-1"></i> Entregar varios a una persona
+                                    </button>
+                                @endif
+                                <form id="eliminar-talonarios" method="post" action="{{ route('loteria.talonarios.destroy-varios', $sorteo->id) }}" data-confirmar="¿Eliminar los talonarios marcados?">
+                                    @csrf
+                                    @method('delete')
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i> Eliminar marcados</button>
+                                </form>
+                            </div>
                         </div>
                     @endif
                 @endcan
@@ -150,7 +157,7 @@
                                     @else
                                         @can('loteria.editar')
                                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal-entregar"
-                                                    data-accion="{{ route('loteria.entregar', $talonario->id) }}" data-titulo="Entregar el talonario nº {{ $talonario->numero }}">
+                                                    data-marcar="{{ $talonario->id }}" data-titulo="Entregar el talonario nº {{ $talonario->numero }}">
                                                 <i class="bi bi-person-check me-1"></i> Entregar
                                             </button>
                                         @else
@@ -252,16 +259,26 @@
     @can('loteria.editar')
         @php
             $yaTienen = $sorteo->talonarios->whereNotNull('hermano_id')->countBy('hermano_id');
+            $disponibles = $sorteo->talonarios->reject(fn ($t) => $t->entregado());
         @endphp
-        <div class="modal fade" id="modal-entregar" tabindex="-1" aria-labelledby="titulo-modal-entregar" aria-hidden="true" data-modal-accion>
+        <div class="modal fade" id="modal-entregar" tabindex="-1" aria-labelledby="titulo-modal-entregar" aria-hidden="true" data-modal-accion data-reiniciar>
             <div class="modal-dialog modal-dialog-scrollable">
-                <form class="modal-content" method="post" action="#" data-entrega-talonario>
+                <form class="modal-content" method="post" action="{{ route('loteria.entregar-varios', $sorteo->id) }}" data-entrega-talonario>
                     @csrf
                     <div class="modal-header">
-                        <h5 class="modal-title" id="titulo-modal-entregar" data-modal-titulo>Entregar talonario</h5>
+                        <h5 class="modal-title" id="titulo-modal-entregar" data-modal-titulo>Entregar talonarios</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body">
+                        <fieldset class="mb-3">
+                            <legend class="form-label small mb-1">Talonarios que se lleva <span class="text-muted">(marca todos los que quieras)</span></legend>
+                            <div class="d-flex flex-wrap gap-1 overflow-auto" style="max-height: 7.5rem">
+                                @foreach ($disponibles as $disponible)
+                                    <input type="checkbox" class="btn-check" name="ids[]" value="{{ $disponible->id }}" id="entregar-talonario-{{ $disponible->id }}" autocomplete="off" data-marcable>
+                                    <label class="btn btn-sm btn-outline-primary" for="entregar-talonario-{{ $disponible->id }}">Nº {{ $disponible->numero }}</label>
+                                @endforeach
+                            </div>
+                        </fieldset>
                         <div class="input-group mb-2">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
                             <input type="search" class="form-control" placeholder="Busca por nombre, apellidos o nº de hermano…" autocomplete="off" aria-label="Buscar hermano" data-filtrar-lista="#lista-hermanos-loteria">

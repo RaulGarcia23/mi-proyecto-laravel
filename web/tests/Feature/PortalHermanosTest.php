@@ -156,7 +156,7 @@ class PortalHermanosTest extends TestCase
     public function test_el_hermano_actualiza_solo_sus_datos_de_contacto(): void
     {
         $hermano = Hermano::factory()->create(['email' => 'pepe@correo.es', 'iban' => null]);
-        $this->actingAs(CuentaPortal::query()->create(['email' => 'pepe@correo.es']), 'portal');
+        $this->actingAs(CuentaPortal::query()->create(['email' => 'pepe@correo.es'])->refresh(), 'portal');
 
         $this->get('/portal/datos')->assertOk();
         $this->put('/portal/datos', ['domicilio' => '', 'localidad' => 'Jaén', 'provincia' => 'Jaén'])->assertSessionHasErrors('domicilio');
@@ -174,6 +174,66 @@ class PortalHermanosTest extends TestCase
         $hermano->refresh();
         $this->assertSame(['600111222', 'C/ Real 1', true, false, 'pepe@correo.es'], [$hermano->telefono, $hermano->domicilio, $hermano->consentimiento_comunicaciones, $hermano->consentimiento_imagen, $hermano->email]);
         $this->assertNotSame(999, $hermano->numero);
+    }
+
+    public function test_el_hermano_cambia_sus_datos_personales_y_su_cuenta_bancaria(): void
+    {
+        $hermano = Hermano::factory()->create(['email' => 'pepe@correo.es', 'iban' => 'ES9121000418450200051332', 'bic' => 'CAIXESBBXXX', 'fecha_mandato' => '2020-01-01']);
+        $this->actingAs(CuentaPortal::query()->create(['email' => 'pepe@correo.es'])->refresh(), 'portal');
+        $datos = [
+            'nombre' => 'Ana', 'apellido1' => 'Ruiz', 'apellido2' => 'Gil', 'dni' => '12345678z', 'sexo' => 'M', 'fecha_nacimiento' => '1990-05-04',
+            'domicilio' => 'C/ Real 1', 'localidad' => 'Jaén', 'provincia' => 'Jaén', 'iban' => '', 'titular_nombre' => '', 'titular_dni' => '',
+        ];
+
+        $this->get('/portal/datos')->assertOk()->assertSee('Cambiar el correo')->assertSee('Crear una contraseña');
+        $this->put('/portal/datos', ['dni' => '12345678A'] + $datos)->assertSessionHasErrors('dni');
+        $this->put('/portal/datos', ['iban' => 'ES00 1234'] + $datos)->assertSessionHasErrors('iban');
+        $this->put('/portal/datos', $datos)->assertRedirect(route('portal.datos'));
+
+        $hermano->refresh();
+        $this->assertSame(['Ana', 'Ruiz', 'Gil', '12345678Z', 'M', '1990-05-04'], [$hermano->nombre, $hermano->apellido1, $hermano->apellido2, $hermano->dni, $hermano->sexo, $hermano->fecha_nacimiento?->toDateString()]);
+        $this->assertSame(['ES9121000418450200051332', 'CAIXESBBXXX', '2020-01-01'], [$hermano->iban, $hermano->bic, $hermano->fecha_mandato?->toDateString()]);
+
+        $this->put('/portal/datos', ['iban' => 'es76 2077 0024 0031 0257 5766', 'titular_nombre' => 'Luis Ruiz'] + $datos)->assertRedirect(route('portal.datos'));
+        $hermano->refresh();
+        $this->assertSame(['ES7620770024003102575766', null, now()->toDateString(), 'Luis Ruiz'], [$hermano->iban, $hermano->bic, $hermano->fecha_mandato?->toDateString(), $hermano->titular_nombre]);
+    }
+
+    public function test_el_hermano_cambia_su_correo_de_acceso(): void
+    {
+        $hermano = Hermano::factory()->create(['email' => 'pepe@correo.es']);
+        $cuenta = CuentaPortal::query()->create(['email' => 'pepe@correo.es', 'password' => 'Secreta12345']);
+        $this->actingAs($cuenta, 'portal');
+
+        $this->put('/portal/datos/correo', ['email' => 'nuevo@correo.es', 'email_confirmation' => 'nuevo@correo.es', 'password_actual' => 'mala'])->assertSessionHasErrors('password_actual');
+        $this->put('/portal/datos/correo', ['email' => 'nuevo@correo.es', 'email_confirmation' => 'otro@correo.es', 'password_actual' => 'Secreta12345'])->assertSessionHasErrors('email');
+        $this->put('/portal/datos/correo', ['email' => 'Pepe@correo.es', 'email_confirmation' => 'Pepe@correo.es', 'password_actual' => 'Secreta12345'])->assertSessionHas('error', 'Ese ya es tu correo.');
+        $this->put('/portal/datos/correo', ['email' => 'Nuevo@Correo.es', 'email_confirmation' => 'Nuevo@Correo.es', 'password_actual' => 'Secreta12345'])
+            ->assertRedirect(route('portal.datos'))
+            ->assertSessionHas('ok', 'Correo cambiado. A partir de ahora entra con nuevo@correo.es.');
+
+        $this->assertSame(['nuevo@correo.es', 'nuevo@correo.es'], [$hermano->fresh()?->email, $cuenta->fresh()?->email]);
+        $this->assertSame(1, CuentaPortal::query()->count());
+        $this->get('/portal/datos')->assertOk()->assertSee('nuevo@correo.es');
+
+        $this->post('/portal/salir');
+        $this->post('/login', ['email' => 'nuevo@correo.es', 'password' => 'Secreta12345'])->assertRedirect(route('portal.inicio'));
+    }
+
+    public function test_con_correo_compartido_el_cambio_crea_una_cuenta_nueva_con_la_misma_contrasena(): void
+    {
+        $madre = Hermano::factory()->create(['numero' => 1, 'email' => 'familia@correo.es']);
+        $hijo = Hermano::factory()->create(['numero' => 2, 'email' => 'familia@correo.es']);
+        $familia = CuentaPortal::query()->create(['email' => 'familia@correo.es', 'password' => 'Secreta12345']);
+        $this->actingAs($familia, 'portal');
+        $this->post('/portal/hermano', ['hermano_id' => $hijo->id]);
+
+        $this->put('/portal/datos/correo', ['email' => 'hijo@correo.es', 'email_confirmation' => 'hijo@correo.es', 'password_actual' => 'Secreta12345'])
+            ->assertRedirect(route('portal.inicio'));
+
+        $this->assertSame(['familia@correo.es', 'hijo@correo.es', 'familia@correo.es'], [$madre->fresh()?->email, $hijo->fresh()?->email, $familia->fresh()?->email]);
+        $this->assertTrue(password_verify('Secreta12345', (string) CuentaPortal::query()->where('email', 'hijo@correo.es')->sole()->password));
+        $this->get('/portal')->assertOk()->assertSee('Hermano nº 1');
     }
 
     public function test_un_correo_compartido_permite_elegir_hermano(): void

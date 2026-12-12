@@ -29,37 +29,6 @@
         </section>
     @endif
 
-    <section class="web-seccion web-seccion-gris">
-        <div class="container">
-            <div class="row g-3 g-lg-4">
-                <div class="col-lg-4">
-                    <a href="{{ route('web.alta') }}" class="web-tesela">
-                        <i class="bi bi-person-plus" aria-hidden="true"></i>
-                        <h2>Hazte hermano</h2>
-                        <p>Forma parte de la Hermandad y acompaña a nuestros Titulares.</p>
-                        <span class="web-enlace">Solicitar el alta</span>
-                    </a>
-                </div>
-                <div class="col-lg-4">
-                    <a href="{{ route('portal.papeleta') }}" class="web-tesela">
-                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
-                        <h2>Papeleta de sitio</h2>
-                        <p>Pide tu sitio en el cortejo, consulta tus cuotas y mantén al día tus datos.</p>
-                        <span class="web-enlace">Pedir mi papeleta</span>
-                    </a>
-                </div>
-                <div class="col-lg-4">
-                    <a href="{{ route('web.actos') }}" class="web-tesela">
-                        <i class="bi bi-calendar-heart" aria-hidden="true"></i>
-                        <h2>Cultos y actos</h2>
-                        <p>La agenda de cultos, convocatorias y actos de la Hermandad.</p>
-                        <span class="web-enlace">Ver la agenda</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <section class="web-seccion">
         <div class="container">
             <div class="row g-5">
@@ -92,6 +61,37 @@
                             @endforeach
                         </div>
                     @endif
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="web-seccion web-seccion-gris">
+        <div class="container">
+            <div class="row g-3 g-lg-4">
+                <div class="col-lg-4">
+                    <a href="{{ route('web.alta') }}" class="web-tesela">
+                        <i class="bi bi-person-plus" aria-hidden="true"></i>
+                        <h2>Hazte hermano</h2>
+                        <p>Forma parte de la Hermandad y acompaña a nuestros Titulares.</p>
+                        <span class="web-enlace">Solicitar el alta</span>
+                    </a>
+                </div>
+                <div class="col-lg-4">
+                    <a href="{{ route('portal.papeleta') }}" class="web-tesela">
+                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+                        <h2>Papeleta de sitio</h2>
+                        <p>Pide tu sitio en el cortejo, consulta tus cuotas y mantén al día tus datos.</p>
+                        <span class="web-enlace">Pedir mi papeleta</span>
+                    </a>
+                </div>
+                <div class="col-lg-4">
+                    <a href="{{ route('web.actos') }}" class="web-tesela">
+                        <i class="bi bi-calendar-heart" aria-hidden="true"></i>
+                        <h2>Cultos y actos</h2>
+                        <p>La agenda de cultos, convocatorias y actos de la Hermandad.</p>
+                        <span class="web-enlace">Ver la agenda</span>
+                    </a>
                 </div>
             </div>
         </div>

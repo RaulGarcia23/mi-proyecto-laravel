@@ -8,7 +8,44 @@
             <form method="post" action="{{ route('portal.datos.guardar') }}" class="card">
                 @csrf
                 @method('put')
-                <div class="card-header fw-semibold"><i class="bi bi-person-vcard me-1"></i> Datos de contacto</div>
+                <div class="card-header fw-semibold"><i class="bi bi-person-vcard me-1"></i> Datos personales</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="nombre">Nombre *</label>
+                        <input class="form-control @error('nombre') is-invalid @enderror" id="nombre" name="nombre" maxlength="100" required value="{{ old('nombre', $hermano->nombre) }}" autocomplete="given-name">
+                        @error('nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="apellido1">Primer apellido *</label>
+                        <input class="form-control @error('apellido1') is-invalid @enderror" id="apellido1" name="apellido1" maxlength="100" required value="{{ old('apellido1', $hermano->apellido1) }}" autocomplete="family-name">
+                        @error('apellido1')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="apellido2">Segundo apellido</label>
+                        <input class="form-control @error('apellido2') is-invalid @enderror" id="apellido2" name="apellido2" maxlength="100" value="{{ old('apellido2', $hermano->apellido2) }}">
+                        @error('apellido2')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="dni">DNI / NIE</label>
+                        <input class="form-control text-uppercase @error('dni') is-invalid @enderror" id="dni" name="dni" maxlength="12" value="{{ old('dni', $hermano->dni) }}" autocomplete="off">
+                        @error('dni')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="fecha_nacimiento">Fecha de nacimiento *</label>
+                        <input type="date" class="form-control @error('fecha_nacimiento') is-invalid @enderror" id="fecha_nacimiento" name="fecha_nacimiento" required max="{{ now()->toDateString() }}" value="{{ old('fecha_nacimiento', $hermano->fecha_nacimiento?->toDateString()) }}" autocomplete="bday">
+                        @error('fecha_nacimiento')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="sexo">Sexo *</label>
+                        <select class="form-select @error('sexo') is-invalid @enderror" id="sexo" name="sexo" required>
+                            @foreach (\App\Models\Hermano::SEXOS as $clave => $etiqueta)
+                                <option value="{{ $clave }}" @selected(old('sexo', $hermano->sexo) === $clave)>{{ $etiqueta }}</option>
+                            @endforeach
+                        </select>
+                        @error('sexo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <div class="card-header fw-semibold border-top"><i class="bi bi-house me-1"></i> Contacto y domicilio</div>
                 <div class="card-body row g-3">
                     <div class="col-md-6">
                         <label class="form-label" for="telefono">Teléfono</label>
@@ -35,6 +72,28 @@
                         <input class="form-control @error('provincia') is-invalid @enderror" id="provincia" name="provincia" maxlength="100" required value="{{ old('provincia', $hermano->provincia) }}" autocomplete="address-level1">
                         @error('provincia')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+                </div>
+                <div class="card-header fw-semibold border-top"><i class="bi bi-bank me-1"></i> Domiciliación de las cuotas</div>
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="iban">Cuenta bancaria (IBAN)</label>
+                        <input class="form-control text-uppercase @error('iban') is-invalid @enderror" id="iban" name="iban" maxlength="34" value="{{ old('iban') }}" placeholder="{{ $hermano->iban_oculto ?? 'ES00 0000 0000 0000 0000 0000' }}" autocomplete="off">
+                        <div class="form-text">{{ $hermano->iban ? 'Déjalo en blanco para seguir usando la cuenta actual.' : 'Si quieres domiciliar tus cuotas, escribe aquí tu IBAN.' }}</div>
+                        @error('iban')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="titular_nombre">Titular de la cuenta</label>
+                        <input class="form-control @error('titular_nombre') is-invalid @enderror" id="titular_nombre" name="titular_nombre" maxlength="150" value="{{ old('titular_nombre', $hermano->titular_nombre) }}" placeholder="Si eres tú, déjalo en blanco">
+                        @error('titular_nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="titular_dni">DNI del titular</label>
+                        <input class="form-control text-uppercase @error('titular_dni') is-invalid @enderror" id="titular_dni" name="titular_dni" maxlength="12" value="{{ old('titular_dni', $hermano->titular_dni) }}" autocomplete="off">
+                        @error('titular_dni')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <div class="card-header fw-semibold border-top"><i class="bi bi-shield-check me-1"></i> Privacidad</div>
+                <div class="card-body row g-3">
                     <div class="col-12">
                         <div class="form-check form-switch">
                             <input type="hidden" name="consentimiento_comunicaciones" value="0">
@@ -55,17 +114,46 @@
         </div>
         <div class="col-lg-4">
             <div class="card">
+                <div class="card-header fw-semibold"><i class="bi bi-envelope-at me-1"></i> Correo y contraseña</div>
+                <div class="card-body">
+                    <p class="small mb-3">Tu correo actual es <strong class="text-break">{{ $hermano->email }}</strong>. Es el que usas para entrar.</p>
+                    <details @if ($errors->hasAny(['email', 'password_actual'])) open @endif>
+                        <summary class="small fw-semibold mb-2">Cambiar el correo</summary>
+                        <form method="post" action="{{ route('portal.datos.correo') }}">
+                            @csrf
+                            @method('put')
+                            <div class="mb-2">
+                                <label class="form-label small" for="email">Nuevo correo</label>
+                                <input type="email" class="form-control form-control-sm @error('email') is-invalid @enderror" id="email" name="email" maxlength="255" required value="{{ old('email') }}" autocomplete="email">
+                                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small" for="email_confirmation">Repite el nuevo correo</label>
+                                <input type="email" class="form-control form-control-sm" id="email_confirmation" name="email_confirmation" maxlength="255" required autocomplete="off">
+                            </div>
+                            @if ($cuentaPortal->password)
+                                <div class="mb-2">
+                                    <label class="form-label small" for="password_actual">Tu contraseña actual</label>
+                                    <input type="password" class="form-control form-control-sm @error('password_actual') is-invalid @enderror" id="password_actual" name="password_actual" required autocomplete="current-password">
+                                    @error('password_actual')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            @endif
+                            <button class="btn btn-sm btn-primary">Cambiar correo</button>
+                        </form>
+                    </details>
+                    <hr>
+                    <a href="{{ route('portal.contrasena') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-key me-1"></i> {{ $cuentaPortal->password ? 'Cambiar la contraseña' : 'Crear una contraseña' }}</a>
+                </div>
+            </div>
+
+            <div class="card mt-4">
                 <div class="card-header fw-semibold"><i class="bi bi-lock me-1"></i> Datos que gestiona secretaría</div>
                 <div class="card-body">
                     <dl class="dato mb-2">
-                        <dt>Nombre</dt><dd>{{ $hermano->nombre_completo }}</dd>
                         <dt>Nº de hermano</dt><dd>{{ $hermano->numero }}</dd>
-                        <dt>DNI</dt><dd>{{ $hermano->dni ? '••••'.substr($hermano->dni, -4) : '—' }}</dd>
-                        <dt>Fecha de nacimiento</dt><dd>{{ $hermano->fecha_nacimiento?->format('d/m/Y') ?? '—' }}</dd>
-                        <dt>Correo electrónico</dt><dd>{{ $hermano->email }}</dd>
-                        <dt>Cuenta de domiciliación</dt><dd>{{ $hermano->iban_oculto ?? '—' }}</dd>
+                        <dt>Fecha de alta</dt><dd>{{ $hermano->fecha_alta?->format('d/m/Y') ?? '—' }}</dd>
                     </dl>
-                    <p class="small text-muted mb-0">Para cambiar alguno de estos datos (por ejemplo el correo o la cuenta bancaria) ponte en contacto con la secretaría de la Hermandad.</p>
+                    <p class="small text-muted mb-0">Si alguno de estos datos no es correcto, ponte en contacto con la secretaría de la Hermandad.</p>
                 </div>
             </div>
 

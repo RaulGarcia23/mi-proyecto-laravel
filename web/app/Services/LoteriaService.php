@@ -207,6 +207,26 @@ class LoteriaService
         ]);
     }
 
+    /**
+     * @param  list<int>  $ids
+     * @param  array{hermano_id?: ?int, numero_hermano?: ?int, responsable?: ?string, fecha_entrega?: ?string, observaciones?: ?string}  $datos
+     */
+    public function entregarVarios(SorteoLoteria $sorteo, array $ids, array $datos): int
+    {
+        $talonarios = $sorteo->talonarios->whereIn('id', $ids);
+        if ($talonarios->isEmpty()) {
+            throw new ReglaNegocioException('Marca al menos un talonario.');
+        }
+
+        $this->comprobarSinEntregar($talonarios->all());
+
+        return DB::transaction(function () use ($talonarios, $datos) {
+            $talonarios->each(fn (Talonario $talonario) => $this->entregar($talonario, $datos));
+
+            return $talonarios->count();
+        });
+    }
+
     public function liquidar(Talonario $talonario, int $devueltas, float $importe, Carbon $fecha): Talonario
     {
         if (! $talonario->entregado()) {

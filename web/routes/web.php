@@ -90,6 +90,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::post('hermano', 'cambiarHermano')->name('hermano');
         Route::get('datos', 'datos')->name('datos');
         Route::put('datos', 'guardarDatos')->name('datos.guardar');
+        Route::put('datos/correo', 'guardarEmail')->middleware('throttle:10,1')->name('datos.correo');
         Route::get('datos/descargar', 'descargarDatos')->middleware('throttle:10,1')->name('datos.descargar');
         Route::post('baja', 'solicitarBaja')->middleware('throttle:5,1')->name('baja');
         Route::delete('baja', 'anularBaja')->name('baja.anular');
@@ -163,6 +164,7 @@ Route::middleware('auth:web')->group(function () {
             Route::post('{id}/talonarios', 'generar')->name('generar');
             Route::post('{id}/renumerar', 'renumerar')->name('renumerar');
             Route::delete('{id}/talonarios', 'eliminarTalonarios')->name('talonarios.destroy-varios');
+            Route::post('{id}/entregar', 'entregarVarios')->name('entregar-varios');
             Route::post('{id}/ingreso', 'ingreso')->name('ingreso');
             Route::put('talonarios/{talonarioId}', 'actualizarTalonario')->whereNumber('talonarioId')->name('talonarios.update');
             Route::delete('talonarios/{talonarioId}', 'eliminarTalonario')->whereNumber('talonarioId')->name('talonarios.destroy');

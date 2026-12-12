@@ -489,6 +489,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const boton = evento.relatedTarget;
             const formulario = modal.querySelector('form');
             const titulo = modal.querySelector('[data-modal-titulo]');
+            if ('reiniciar' in modal.dataset) {
+                formulario?.reset();
+            }
             if (boton?.dataset.accion && formulario) {
                 formulario.action = boton.dataset.accion;
             }
@@ -496,6 +499,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 titulo.textContent = boton.dataset.titulo;
             }
             if (!boton || !formulario) return;
+            if ('marcar' in boton.dataset) {
+                formulario.querySelectorAll('input[type="checkbox"][data-marcable]').forEach((casilla) => {
+                    casilla.checked = casilla.value === boton.dataset.marcar;
+                });
+            }
             Object.entries(boton.dataset).filter(([clave]) => clave.startsWith('campo')).forEach(([clave, valor]) => {
                 const nombre = clave.slice(5).replace(/^./, (letra) => letra.toLowerCase());
                 const campos = [...formulario.querySelectorAll(`[name="${nombre}"]`)];
@@ -617,7 +625,6 @@ document.addEventListener('DOMContentLoaded', () => {
         modal?.addEventListener('show.bs.modal', () => {
             entrada.value = '';
             filtrar();
-            modal.querySelector('form')?.reset();
             lista.scrollTop = 0;
         });
         modal?.addEventListener('shown.bs.modal', () => entrada.focus());
