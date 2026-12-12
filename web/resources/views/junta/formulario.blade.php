@@ -32,15 +32,10 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-12 position-relative">
+                    <div class="col-12">
                         <label class="form-label" for="buscar-hermano">Hermano</label>
-                        <input type="hidden" id="hermano_id" name="hermano_id" value="{{ old('hermano_id', $miembro->hermano_id) }}">
-                        <input type="search" class="form-control" id="buscar-hermano" autocomplete="off"
-                               value="{{ $miembro->hermano ? $miembro->hermano->numero.' · '.$miembro->hermano->nombre_listado : '' }}"
-                               placeholder="Escribe nombre o número…"
-                               data-buscar-hermano="#hermano_id" data-lista="#lista-hermanos" data-url="{{ route('hermanos.buscar') }}">
-                        <div id="lista-hermanos" class="list-group position-absolute w-100 shadow-sm" style="z-index: 10"></div>
-                        <div class="form-text">Si no es hermano o no lo encuentras, escribe el nombre abajo.</div>
+                        <x-selector-hermano campo="hermano_id" valor="id" id="buscar-hermano" :hermano="$miembro->hermano" />
+                        <div class="form-text">Si no es hermano o no lo encuentras, deja esto vacío y escribe el nombre abajo.</div>
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="nombre">Nombre (si no se vincula a un hermano)</label>

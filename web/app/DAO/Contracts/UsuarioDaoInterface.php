@@ -22,4 +22,6 @@ interface UsuarioDaoInterface extends DaoInterface
     public function primerAdministrador(?string $email): ?User;
 
     public function guardarTokenCalendario(User $usuario, string $token): void;
+
+    public function porHermano(int $hermanoId): ?User;
 }

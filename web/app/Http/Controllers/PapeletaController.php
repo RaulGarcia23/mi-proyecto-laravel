@@ -10,6 +10,7 @@ use App\Services\SelectoresService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +34,8 @@ class PapeletaController extends Controller
             'estacion' => $estacion,
             'filtro' => $filtro,
             'papeletas' => $this->estaciones->papeletas($estacion, $filtro),
+            'solicitudes' => $this->estaciones->solicitudesPendientes($estacion),
+            'rechazadas' => $this->estaciones->solicitudesRechazadas($estacion),
             'resumen' => $this->estaciones->resumen($estacion),
             'sitios' => $this->estaciones->sitios(),
             'tronos' => $this->selectores->tronos(),
@@ -49,7 +52,9 @@ class PapeletaController extends Controller
             'hora_salida' => ['nullable', 'date_format:H:i'],
             'hora_entrada' => ['nullable', 'date_format:H:i'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
-        ]);
+            'solicitudes_desde' => ['nullable', 'date'],
+            'solicitudes_hasta' => ['nullable', 'date', 'after_or_equal:solicitudes_desde'],
+        ], [], ['solicitudes_desde' => 'inicio del plazo de solicitudes', 'solicitudes_hasta' => 'fin del plazo de solicitudes']);
         $anio = $this->anios->obtener((int) $datos['anio_cofrade_id']);
         $this->estaciones->guardarDatos($this->estaciones->deAnio($anio), $datos);
 
@@ -85,13 +90,15 @@ class PapeletaController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $datos = $request->validate([
+            'numero' => ['nullable', 'integer', 'between:1,99999'],
             'sitio_cortejo_id' => ['required', 'integer', 'exists:sitios_cortejo,id'],
             'trono_id' => ['nullable', 'integer', 'exists:tronos,id'],
             'tramo' => ['nullable', 'integer', 'between:1,99'],
+            'orden' => ['nullable', 'integer', 'between:1,999'],
             'importe' => ['required', 'numeric', 'between:0,9999'],
             'pagada' => ['nullable', 'boolean'],
             'observaciones' => ['nullable', 'string', 'max:255'],
-        ], [], ['sitio_cortejo_id' => 'sitio', 'trono_id' => 'paso']);
+        ], [], ['numero' => 'número de papeleta', 'sitio_cortejo_id' => 'sitio', 'trono_id' => 'paso']);
 
         $papeleta = $this->estaciones->actualizarPapeleta($this->estaciones->papeleta($id), $datos);
 
@@ -104,6 +111,69 @@ class PapeletaController extends Controller
         $this->estaciones->eliminarPapeleta($papeleta);
 
         return back()->with('ok', "Papeleta nº {$papeleta->numero} anulada.");
+    }
+
+    public function organizar(Request $request): RedirectResponse
+    {
+        $request->merge(['antiguos_cerca' => $request->boolean('antiguos_cerca'), 'solo_sin_tramo' => $request->boolean('solo_sin_tramo')]);
+        $datos = $request->validate([
+            'anio_cofrade_id' => ['required', 'integer', 'exists:anios_cofrades,id'],
+            'trono_id' => ['required', 'integer', 'exists:tronos,id'],
+            'sitios' => ['required', 'array', 'min:1'],
+            'sitios.*' => ['integer', 'exists:sitios_cortejo,id'],
+            'tramos' => ['required', 'integer', 'between:1,50'],
+            'primer_tramo' => ['required', 'integer', 'between:1,99'],
+            'criterio' => ['required', Rule::in(array_keys(EstacionService::CRITERIOS_CORTEJO))],
+            'antiguos_cerca' => ['boolean'],
+            'solo_sin_tramo' => ['boolean'],
+        ], ['sitios.required' => 'Marca al menos un sitio del cortejo.'], ['trono_id' => 'paso', 'tramos' => 'número de tramos', 'primer_tramo' => 'primer tramo']);
+
+        $estacion = $this->estaciones->deAnio($this->anios->obtener((int) $datos['anio_cofrade_id']));
+        $resultado = $this->estaciones->organizarCortejo($estacion, [
+            'trono_id' => (int) $datos['trono_id'],
+            'sitios' => array_values(array_map('intval', $datos['sitios'])),
+            'tramos' => (int) $datos['tramos'],
+            'primer_tramo' => (int) $datos['primer_tramo'],
+            'criterio' => $datos['criterio'],
+            'antiguos_cerca' => $datos['antiguos_cerca'],
+            'solo_sin_tramo' => $datos['solo_sin_tramo'],
+        ]);
+
+        return back()->with('ok', "Cortejo organizado: {$resultado['papeletas']} papeletas repartidas en {$resultado['tramos']} tramos.");
+    }
+
+    public function renumerar(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'anio_cofrade_id' => ['required', 'integer', 'exists:anios_cofrades,id'],
+            'desde' => ['required', 'integer', 'between:1,99999'],
+        ], [], ['desde' => 'primer número']);
+        $total = $this->estaciones->renumerar($this->estaciones->deAnio($this->anios->obtener((int) $datos['anio_cofrade_id'])), (int) $datos['desde']);
+
+        return back()->with('ok', "Renumeradas {$total} papeletas empezando en el {$datos['desde']}.");
+    }
+
+    public function aceptarSolicitud(Request $request, int $id): RedirectResponse
+    {
+        $tramo = $request->validate(['tramo' => ['nullable', 'integer', 'between:1,99']])['tramo'] ?? null;
+        $papeleta = $this->estaciones->aceptarSolicitud($this->estaciones->solicitud($id), $tramo === null ? null : (int) $tramo);
+
+        return back()->with('ok', "Solicitud aceptada: papeleta nº {$papeleta->numero} para {$papeleta->hermano->nombre_completo}.");
+    }
+
+    public function rechazarSolicitud(Request $request, int $id): RedirectResponse
+    {
+        $motivo = $request->validate(['motivo' => ['nullable', 'string', 'max:255']])['motivo'] ?? null;
+        $solicitud = $this->estaciones->rechazarSolicitud($this->estaciones->solicitud($id), $motivo);
+
+        return back()->with('ok', "Solicitud de {$solicitud->hermano->nombre_completo} rechazada.");
+    }
+
+    public function recuperarSolicitud(int $id): RedirectResponse
+    {
+        $solicitud = $this->estaciones->recuperarSolicitud($this->estaciones->solicitud($id));
+
+        return back()->with('ok', "La solicitud de {$solicitud->hermano->nombre_completo} vuelve a estar pendiente.");
     }
 
     public function pagar(Request $request): RedirectResponse

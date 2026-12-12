@@ -24,6 +24,9 @@ interface HermanoDaoInterface extends DaoInterface
 
     public function buscarPorNumero(int $numero): ?Hermano;
 
+    /** @return Collection<int, Hermano> */
+    public function activosPorEmail(string $email): Collection;
+
     public function obtenerConDetalle(int $id): Hermano;
 
     public function existeNumero(int $numero, ?int $exceptoId = null): bool;

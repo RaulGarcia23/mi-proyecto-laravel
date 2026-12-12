@@ -41,7 +41,7 @@ class EstadisticasHermanosTest extends TestCase
 
         $this->entrarComo('consulta');
         $this->get('/estadisticas')->assertOk()->assertSee('Censo inicial');
-        $this->get('/')->assertOk()->assertSee('Sin contar '.$hace2->nombre.', el censo inicial (2 hermanos)');
+        $this->get('/gestion')->assertOk()->assertSee('Sin contar '.$hace2->nombre.', el censo inicial (2 hermanos)');
     }
 
     public function test_pagina_y_excel(): void

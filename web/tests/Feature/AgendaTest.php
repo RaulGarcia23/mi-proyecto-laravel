@@ -28,7 +28,7 @@ class AgendaTest extends TestCase
 
         Reunion::query()->create(['anio_cofrade_id' => $anio->id, 'fecha' => $dia->toDateString(), 'titulo' => 'Igualá del palio', 'tipo' => 'iguala']);
         $this->get('/agenda?mes='.$dia->format('Y-m'))->assertOk()->assertSee('Triduo')->assertSee('Igualá del palio');
-        $this->get('/')->assertOk()->assertSee('Triduo');
+        $this->get('/gestion')->assertOk()->assertSee('Triduo');
 
         $this->get("/agenda/{$evento->id}/editar")->assertOk();
         $this->put("/agenda/{$evento->id}", ['titulo' => 'Quinario', 'tipo' => 'culto', 'fecha' => $dia->toDateString(), 'todo_el_dia' => '1'])->assertRedirect();

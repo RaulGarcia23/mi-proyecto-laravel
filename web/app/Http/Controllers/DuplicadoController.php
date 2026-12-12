@@ -16,7 +16,7 @@ class DuplicadoController extends Controller
 
     public function index(): View
     {
-        return view('hermanos.duplicados', ['parejas' => $this->duplicados->buscar()]);
+        return view('hermanos.duplicados', ['parejas' => $this->duplicados->buscar(), 'descartes' => $this->duplicados->descartes()]);
     }
 
     public function comparar(int $a, int $b): View
@@ -59,5 +59,12 @@ class DuplicadoController extends Controller
         $this->duplicados->descartar((int) $datos['a'], (int) $datos['b']);
 
         return redirect()->route('hermanos.duplicados')->with('ok', 'Marcados como personas distintas. No volverán a salir.');
+    }
+
+    public function recuperar(int $id): RedirectResponse
+    {
+        $this->duplicados->quitarDescarte($id);
+
+        return redirect()->route('hermanos.duplicados')->with('ok', 'La pareja vuelve a revisarse como posible duplicado.');
     }
 }

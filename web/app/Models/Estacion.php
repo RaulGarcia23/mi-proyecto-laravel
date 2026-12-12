@@ -17,18 +17,31 @@ use Illuminate\Support\Carbon;
  * @property string|null $hora_entrada
  * @property string|null $observaciones
  * @property int|null $movimiento_id
+ * @property Carbon|null $solicitudes_desde
+ * @property Carbon|null $solicitudes_hasta
  * @property-read AnioCofrade $anioCofrade
  * @property-read Movimiento|null $movimiento
  */
 #[Table('estaciones')]
-#[Fillable(['anio_cofrade_id', 'fecha', 'hora_salida', 'hora_entrada', 'observaciones', 'movimiento_id'])]
+#[Fillable(['anio_cofrade_id', 'fecha', 'hora_salida', 'hora_entrada', 'observaciones', 'movimiento_id', 'solicitudes_desde', 'solicitudes_hasta'])]
 class Estacion extends Model
 {
     protected function casts(): array
     {
         return [
             'fecha' => 'date',
+            'solicitudes_desde' => 'date',
+            'solicitudes_hasta' => 'date',
         ];
+    }
+
+    public function solicitudesAbiertas(?Carbon $hoy = null): bool
+    {
+        $hoy ??= Carbon::today();
+
+        return $this->solicitudes_desde !== null
+            && $hoy->gte($this->solicitudes_desde)
+            && ($this->solicitudes_hasta === null || $hoy->lte($this->solicitudes_hasta));
     }
 
     public function hora(string $campo): ?string

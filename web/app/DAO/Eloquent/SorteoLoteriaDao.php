@@ -51,6 +51,46 @@ class SorteoLoteriaDao extends EloquentDao implements SorteoLoteriaDaoInterface
         return ((int) Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->max('numero')) + 1;
     }
 
+    public function numerosTalonarios(SorteoLoteria $sorteo, ?int $exceptoId = null): array
+    {
+        return array_values(array_map('intval', Talonario::query()
+            ->where('sorteo_loteria_id', $sorteo->id)
+            ->when($exceptoId !== null, fn ($q) => $q->whereKeyNot($exceptoId))
+            ->pluck('numero')
+            ->all()));
+    }
+
+    public function eliminarTalonario(Talonario $talonario): void
+    {
+        $talonario->delete();
+    }
+
+    public function eliminarTalonarios(SorteoLoteria $sorteo, array $ids): int
+    {
+        $total = 0;
+        foreach (Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->whereKey($ids)->get() as $talonario) {
+            $talonario->delete();
+            $total++;
+        }
+        $sorteo->unsetRelation('talonarios');
+
+        return $total;
+    }
+
+    public function renumerar(SorteoLoteria $sorteo, int $desde): int
+    {
+        $ids = Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->orderBy('numero')->orderBy('id')->pluck('id')->all();
+        $desplazamiento = ((int) Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->max('numero')) + $desde + count($ids) + 1;
+
+        Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->increment('numero', $desplazamiento);
+        foreach ($ids as $i => $id) {
+            Talonario::query()->whereKey($id)->update(['numero' => $desde + $i]);
+        }
+        $sorteo->unsetRelation('talonarios');
+
+        return count($ids);
+    }
+
     public function crearTalonarios(SorteoLoteria $sorteo, array $filas): void
     {
         $ahora = now();

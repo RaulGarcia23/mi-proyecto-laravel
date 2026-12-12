@@ -6,6 +6,7 @@ use App\DAO\Contracts\CategoriaMovimientoDaoInterface;
 use App\DAO\Contracts\EstacionDaoInterface;
 use App\DAO\Contracts\HermanoDaoInterface;
 use App\DAO\Contracts\SitioCortejoDaoInterface;
+use App\DAO\Contracts\SolicitudPapeletaDaoInterface;
 use App\DTO\FiltroHermanos;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\AnioCofrade;
@@ -13,7 +14,9 @@ use App\Models\CategoriaMovimiento;
 use App\Models\Estacion;
 use App\Models\Papeleta;
 use App\Models\SitioCortejo;
+use App\Models\SolicitudPapeleta;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as ColeccionBase;
@@ -21,12 +24,18 @@ use Illuminate\Support\Facades\DB;
 
 class EstacionService
 {
+    public const CRITERIOS_CORTEJO = [
+        'antiguedad' => 'Antigüedad (nº de hermano)',
+        'altura' => 'Altura (los más bajos delante)',
+    ];
+
     public function __construct(
         private readonly EstacionDaoInterface $estaciones,
         private readonly SitioCortejoDaoInterface $sitios,
         private readonly HermanoDaoInterface $hermanos,
         private readonly CategoriaMovimientoDaoInterface $categorias,
         private readonly TesoreriaService $tesoreria,
+        private readonly SolicitudPapeletaDaoInterface $solicitudes,
     ) {}
 
     public function deAnio(AnioCofrade $anio): Estacion
@@ -114,11 +123,17 @@ class EstacionService
         }
 
         $pagada = (bool) ($datos['pagada'] ?? false);
+        $numero = isset($datos['numero']) ? (int) $datos['numero'] : $papeleta->numero;
+        if ($numero !== $papeleta->numero && $this->estaciones->existeNumero($papeleta->estacion, $numero, $papeleta->id)) {
+            throw new ReglaNegocioException("Ya hay otra papeleta con el nº {$numero} este año.");
+        }
 
         return $this->estaciones->actualizarPapeleta($papeleta, [
+            'numero' => $numero,
             'sitio_cortejo_id' => $sitio->id,
             'trono_id' => $sitio->requiere_paso ? ($datos['trono_id'] ?? null) : null,
             'tramo' => $datos['tramo'] ?? null,
+            'orden' => $datos['orden'] ?? null,
             'importe' => $datos['importe'] ?? $papeleta->importe,
             'pagada' => $pagada,
             'fecha_pago' => $pagada ? ($papeleta->fecha_pago ?? Carbon::today()) : null,
@@ -129,6 +144,115 @@ class EstacionService
     public function eliminarPapeleta(Papeleta $papeleta): void
     {
         $this->estaciones->eliminarPapeleta($papeleta);
+    }
+
+    public function renumerar(Estacion $estacion, int $desde): int
+    {
+        return DB::transaction(fn () => $this->estaciones->renumerar($estacion, $desde));
+    }
+
+    /**
+     * @param  array{trono_id: int, sitios: list<int>, tramos: int, primer_tramo: int, criterio: string, antiguos_cerca: bool, solo_sin_tramo: bool}  $opciones
+     * @return array{papeletas: int, tramos: int}
+     */
+    public function organizarCortejo(Estacion $estacion, array $opciones): array
+    {
+        $papeletas = $this->estaciones->paraOrganizar($estacion, $opciones['trono_id'], $opciones['sitios'], $opciones['solo_sin_tramo'])->all();
+        if ($papeletas === []) {
+            throw new ReglaNegocioException('No hay papeletas de esos sitios en ese paso'.($opciones['solo_sin_tramo'] ? ' sin tramo asignado.' : '.'));
+        }
+
+        usort($papeletas, $this->comparadorCortejo($opciones['criterio'], $opciones['antiguos_cerca']));
+
+        $total = count($papeletas);
+        $tramos = max(1, min($opciones['tramos'], $total));
+        $base = intdiv($total, $tramos);
+        $sobran = $total % $tramos;
+
+        $asignaciones = [];
+        for ($i = 0; $i < $tramos; $i++) {
+            $grupo = array_splice($papeletas, 0, $base + ($i < $sobran ? 1 : 0));
+            usort($grupo, fn (Papeleta $a, Papeleta $b) => $a->sitio->orden <=> $b->sitio->orden);
+            foreach ($grupo as $posicion => $papeleta) {
+                $asignaciones[] = ['id' => $papeleta->id, 'tramo' => $opciones['primer_tramo'] + $i, 'orden' => $posicion + 1];
+            }
+        }
+
+        DB::transaction(fn () => $this->estaciones->asignarTramos($asignaciones));
+        activity('papeletas')->performedOn($estacion)->withProperties($opciones + ['papeletas' => $total])->log('Cortejo organizado automáticamente');
+
+        return ['papeletas' => $total, 'tramos' => $tramos];
+    }
+
+    /** @return Closure(Papeleta, Papeleta): int */
+    private function comparadorCortejo(string $criterio, bool $antiguosCerca): Closure
+    {
+        $antiguedad = fn (Papeleta $a, Papeleta $b) => $antiguosCerca
+            ? $b->hermano->numero <=> $a->hermano->numero
+            : $a->hermano->numero <=> $b->hermano->numero;
+
+        if ($criterio === 'altura') {
+            return fn (Papeleta $a, Papeleta $b) => [$a->hermano->altura_cm === null, $a->hermano->altura_cm] <=> [$b->hermano->altura_cm === null, $b->hermano->altura_cm]
+                ?: $antiguedad($a, $b);
+        }
+
+        return $antiguedad;
+    }
+
+    /** @return Collection<int, SolicitudPapeleta> */
+    public function solicitudesPendientes(Estacion $estacion): Collection
+    {
+        return $this->solicitudes->pendientes($estacion);
+    }
+
+    public function solicitud(int $id): SolicitudPapeleta
+    {
+        return $this->solicitudes->obtenerConDetalle($id);
+    }
+
+    public function aceptarSolicitud(SolicitudPapeleta $solicitud, ?int $tramo): Papeleta
+    {
+        if ($solicitud->estado !== 'pendiente') {
+            throw new ReglaNegocioException('Esta solicitud ya estaba revisada.');
+        }
+
+        return DB::transaction(function () use ($solicitud, $tramo) {
+            $papeleta = $this->emitir($solicitud->estacion, [
+                'numero' => $solicitud->hermano->numero,
+                'sitio_cortejo_id' => $solicitud->sitio_cortejo_id,
+                'trono_id' => $solicitud->trono_id,
+                'tramo' => $tramo,
+                'pagada' => false,
+                'observaciones' => $solicitud->observaciones,
+            ]);
+            $this->solicitudes->actualizar($solicitud, ['estado' => 'aceptada', 'papeleta_id' => $papeleta->id, 'motivo' => null]);
+
+            return $papeleta;
+        });
+    }
+
+    public function rechazarSolicitud(SolicitudPapeleta $solicitud, ?string $motivo): SolicitudPapeleta
+    {
+        if ($solicitud->estado !== 'pendiente') {
+            throw new ReglaNegocioException('Esta solicitud ya estaba revisada.');
+        }
+
+        return $this->solicitudes->actualizar($solicitud, ['estado' => 'rechazada', 'motivo' => $motivo]);
+    }
+
+    /** @return Collection<int, SolicitudPapeleta> */
+    public function solicitudesRechazadas(Estacion $estacion): Collection
+    {
+        return $this->solicitudes->rechazadas($estacion);
+    }
+
+    public function recuperarSolicitud(SolicitudPapeleta $solicitud): SolicitudPapeleta
+    {
+        if ($solicitud->estado !== 'rechazada') {
+            throw new ReglaNegocioException('Solo se pueden recuperar las solicitudes rechazadas.');
+        }
+
+        return $this->solicitudes->actualizar($solicitud, ['estado' => 'pendiente', 'motivo' => null]);
     }
 
     /** @param list<int> $ids */

@@ -13,6 +13,11 @@ class EnserRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['visible_web' => $this->boolean('visible_web')]);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -30,6 +35,7 @@ class EnserRequest extends FormRequest
             'observaciones' => ['nullable', 'string', 'max:5000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
             'quitar_foto' => ['boolean'],
+            'visible_web' => ['boolean'],
         ];
     }
 

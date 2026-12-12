@@ -21,6 +21,19 @@ class AjusteService
 
     public const PRIMEROS_PASOS_OMITIDOS = 'primeros_pasos_omitidos';
 
+    public const TEXTOS_WEB = [
+        'web_bienvenida' => 'Bienvenida de la portada',
+        'web_historia' => 'Historia de la hermandad',
+        'web_sede' => 'Sede canónica y dirección',
+        'web_horario' => 'Horario de secretaría',
+        'web_email' => 'Correo de contacto',
+        'web_telefono' => 'Teléfono de contacto',
+        'web_instagram' => 'Enlace de Instagram',
+        'web_facebook' => 'Enlace de Facebook',
+        'web_privacidad' => 'Política de privacidad',
+        'web_aviso_legal' => 'Aviso legal',
+    ];
+
     public function __construct(private readonly AjusteDaoInterface $ajustes) {}
 
     /** @return list<string> */
@@ -36,6 +49,37 @@ class AjusteService
     {
         $claves = array_values(array_unique(array_filter($claves)));
         $this->ajustes->guardar([self::PRIMEROS_PASOS_OMITIDOS => $claves === [] ? null : implode(',', $claves)]);
+        Cache::forget(self::CACHE);
+    }
+
+    /** @return array<string, string|null> */
+    public function textosWeb(): array
+    {
+        try {
+            $guardados = Cache::rememberForever(self::CACHE, fn () => $this->ajustes->valores());
+        } catch (\Throwable) {
+            $guardados = [];
+        }
+
+        $textos = [];
+        foreach (array_keys(self::TEXTOS_WEB) as $clave) {
+            $valor = $guardados[$clave] ?? null;
+            $textos[$clave] = is_string($valor) && $valor !== '' ? $valor : null;
+        }
+
+        return $textos;
+    }
+
+    /** @param array<string, mixed> $datos */
+    public function guardarTextosWeb(array $datos): void
+    {
+        $valores = [];
+        foreach (array_keys(self::TEXTOS_WEB) as $clave) {
+            $valor = $datos[$clave] ?? null;
+            $valores[$clave] = is_string($valor) && trim($valor) !== '' ? trim($valor) : null;
+        }
+
+        $this->ajustes->guardar($valores);
         Cache::forget(self::CACHE);
     }
 

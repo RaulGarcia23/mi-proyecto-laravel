@@ -36,6 +36,19 @@ interface EstacionDaoInterface extends DaoInterface
 
     public function siguienteNumero(Estacion $estacion): int;
 
+    public function existeNumero(Estacion $estacion, int $numero, ?int $exceptoId = null): bool;
+
+    public function renumerar(Estacion $estacion, int $desde): int;
+
+    /**
+     * @param  list<int>  $sitioIds
+     * @return Collection<int, Papeleta>
+     */
+    public function paraOrganizar(Estacion $estacion, int $tronoId, array $sitioIds, bool $soloSinTramo): Collection;
+
+    /** @param list<array{id: int, tramo: int, orden: int}> $asignaciones */
+    public function asignarTramos(array $asignaciones): void;
+
     public function ocupadas(Estacion $estacion, int $sitioId): int;
 
     /** @param list<int> $ids */

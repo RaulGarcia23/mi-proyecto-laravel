@@ -1,5 +1,5 @@
 @php
-    $activo = fn (array $enlace) => request()->routeIs(...(array) $enlace['patron']) && ! ($enlace['patron'] === 'hermanos.*' && request()->routeIs('hermanos.create'));
+    $activo = fn (array $enlace) => request()->routeIs(...(array) $enlace['patron']) && ! ($enlace['patron'] === 'hermanos.*' && request()->routeIs('hermanos.create', 'hermanos.solicitudes-alta*'));
 @endphp
 <nav class="sidebar">
     <a href="{{ route('dashboard') }}" class="marca">

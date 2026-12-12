@@ -44,4 +44,14 @@ interface EnserDaoInterface extends DaoInterface
     public function cerrarPrestamo(PrestamoEnser $prestamo, Carbon $fecha, ?string $observaciones): PrestamoEnser;
 
     public function prestamosRetrasados(): int;
+
+    public function prestamo(int $id): PrestamoEnser;
+
+    /** @param array<string, mixed> $datos */
+    public function actualizarPrestamo(PrestamoEnser $prestamo, array $datos): PrestamoEnser;
+
+    public function eliminarPrestamo(PrestamoEnser $prestamo): void;
+
+    /** @return Collection<int, Enser> */
+    public function visiblesEnWeb(): Collection;
 }

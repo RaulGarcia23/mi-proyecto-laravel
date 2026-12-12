@@ -93,6 +93,13 @@ class RemesaController extends Controller
         return redirect()->route('cuotas.remesas.show', $remesa->id)->with('ok', 'Remesa marcada como cobrada.'.($remesa->movimiento_id ? ' Se ha registrado el ingreso en tesorería.' : ''));
     }
 
+    public function deshacer(int $id): RedirectResponse
+    {
+        $total = $this->remesas->deshacerCobro($this->remesas->obtener($id));
+
+        return back()->with('ok', "Cobro deshecho: {$total} recibos vuelven a estar pendientes.");
+    }
+
     public function destroy(int $id): RedirectResponse
     {
         $this->remesas->eliminar($this->remesas->obtener($id));

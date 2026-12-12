@@ -99,6 +99,11 @@
                             <input type="file" class="d-none" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" capture="environment">
                         </label>
                         @error('foto')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
+                        <div class="form-check form-switch mt-3">
+                            <input type="hidden" name="visible_web" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="visible_web" name="visible_web" value="1" @checked(old('visible_web', $enser->visible_web))>
+                            <label class="form-check-label" for="visible_web">Mostrar en el patrimonio de la web pública</label>
+                        </div>
                     </div>
                 </div>
                 <div class="d-grid gap-2 mt-4">

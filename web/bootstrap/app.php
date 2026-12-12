@@ -4,6 +4,7 @@ use App\Exceptions\ReglaNegocioException;
 use App\Http\Middleware\AccesoLocalAutomatico;
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\CopiaAutomatica;
+use App\Http\Middleware\HermanoPortal;
 use App\Http\Middleware\InvalidarAvisos;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -26,9 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
+            'portal.hermano' => HermanoPortal::class,
         ]);
-        $middleware->redirectGuestsTo(fn () => route('login'));
-        $middleware->redirectUsersTo(fn () => route('dashboard'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('portal.*') ? route('portal.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('portal.*') ? route('portal.inicio') : route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

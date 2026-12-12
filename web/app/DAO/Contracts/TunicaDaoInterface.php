@@ -40,6 +40,8 @@ interface TunicaDaoInterface extends DaoInterface
 
     public function prestamo(int $id): PrestamoTunica;
 
+    public function eliminarPrestamo(PrestamoTunica $prestamo): void;
+
     /** @param array<string, mixed> $datos */
     public function actualizarPrestamo(PrestamoTunica $prestamo, array $datos): PrestamoTunica;
 

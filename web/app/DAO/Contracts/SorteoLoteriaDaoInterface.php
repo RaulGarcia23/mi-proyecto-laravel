@@ -23,6 +23,16 @@ interface SorteoLoteriaDaoInterface extends DaoInterface
 
     public function siguienteTalonario(SorteoLoteria $sorteo): int;
 
+    /** @return list<int> */
+    public function numerosTalonarios(SorteoLoteria $sorteo, ?int $exceptoId = null): array;
+
+    public function eliminarTalonario(Talonario $talonario): void;
+
+    /** @param list<int> $ids */
+    public function eliminarTalonarios(SorteoLoteria $sorteo, array $ids): int;
+
+    public function renumerar(SorteoLoteria $sorteo, int $desde): int;
+
     /** @param list<array<string, mixed>> $filas */
     public function crearTalonarios(SorteoLoteria $sorteo, array $filas): void;
 

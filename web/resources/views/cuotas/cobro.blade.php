@@ -152,7 +152,15 @@
                                 <a href="{{ route('hermanos.show', $recibo->hermano_id) }}" class="text-body fw-semibold">{{ $recibo->hermano->nombre_listado }}</a>
                                 <div class="small text-muted">Nº {{ $recibo->hermano->numero }}{{ $recibo->mayor_de_edad ? '' : ' · menor' }}</div>
                             </td>
-                            <td class="text-end fw-semibold">@euros($recibo->importe)</td>
+                            <td class="text-end fw-semibold text-nowrap">
+                                @euros($recibo->importe)
+                                @can('cuotas.editar')
+                                    @if ($recibo->cobrable() && ! ($recibo->remesa_id !== null && $recibo->estado === 'pendiente'))
+                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" title="Cambiar importe" data-bs-toggle="modal" data-bs-target="#modal-importe"
+                                                data-accion="{{ route('cuotas.cobro.importe', $recibo->id) }}" data-titulo="Importe del recibo {{ $recibo->numero }}" data-campo-importe="{{ $recibo->importe }}"><i class="bi bi-pencil small"></i></button>
+                                    @endif
+                                @endcan
+                            </td>
                             <td>
                                 @if ($recibo->cobrable() && $recibo->remesa_id === null)
                                     @can('cuotas.editar')
@@ -227,6 +235,27 @@
 
         @can('cuotas.editar')
             @include('cuotas._modal-devolucion')
+            <div class="modal fade" id="modal-importe" tabindex="-1" aria-labelledby="titulo-modal-importe" aria-hidden="true" data-modal-accion>
+                <div class="modal-dialog modal-sm">
+                    <form class="modal-content" method="post" action="#">
+                        @csrf
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="titulo-modal-importe" data-modal-titulo>Cambiar importe</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label" for="importe-recibo">Importe (€)</label>
+                            <input type="number" step="0.01" min="0" class="form-control mb-3" id="importe-recibo" name="importe" required>
+                            <label class="form-label" for="importe-motivo">Motivo (opcional)</label>
+                            <input class="form-control" id="importe-motivo" name="observaciones" maxlength="255" placeholder="Ej.: descuento familiar">
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button class="btn btn-primary">Guardar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         @endcan
     @endif
 @endsection

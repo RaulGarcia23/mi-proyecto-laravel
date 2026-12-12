@@ -35,13 +35,13 @@ class LoteriaTest extends TestCase
         $this->assertSame([1, 2, 3, 20], [$t1->numero, $t2->numero, $t3->numero, $t3->participaciones]);
 
         $this->post("/loteria/talonarios/{$t1->id}/liquidar", ['devueltas' => 0, 'liquidado' => 10, 'fecha_liquidacion' => now()->toDateString()])->assertSessionHas('error', 'El talonario no está entregado a nadie.');
-        $this->post("/loteria/talonarios/{$t1->id}/entregar", [])->assertSessionHas('error', 'Indica el nº de hermano o el nombre de quien se lleva el talonario.');
+        $this->post("/loteria/talonarios/{$t1->id}/entregar", [])->assertSessionHas('error', 'Elige un hermano de la lista o escribe el nombre de quien se lleva el talonario.');
         $this->post("/loteria/talonarios/{$t1->id}/entregar", ['numero_hermano' => 99])->assertSessionHas('error', 'No existe ningún hermano con el número 99.');
         $this->post("/loteria/talonarios/{$t1->id}/entregar", ['numero_hermano' => 7])->assertSessionHas('ok', 'Talonario 1 entregado.');
         $this->post("/loteria/talonarios/{$t2->id}/entregar", ['responsable' => 'Bar Paco'])->assertSessionHas('ok');
         $this->assertSame([$hermano->id, null, now()->toDateString()], [$t1->fresh()?->hermano_id, $t1->fresh()?->responsable, $t1->fresh()?->fecha_entrega?->toDateString()]);
 
-        $this->get('/')->assertOk()->assertSee('2 talonarios de lotería sin liquidar');
+        $this->get('/gestion')->assertOk()->assertSee('2 talonarios de lotería sin liquidar');
 
         $this->post("/loteria/talonarios/{$t1->id}/liquidar", ['devueltas' => 11, 'liquidado' => 0, 'fecha_liquidacion' => now()->toDateString()])->assertSessionHas('error', 'No se pueden devolver más de 10 participaciones.');
         $this->post("/loteria/talonarios/{$t1->id}/liquidar", ['devueltas' => 2, 'liquidado' => 40, 'fecha_liquidacion' => now()->toDateString()])->assertSessionHas('ok');
@@ -62,6 +62,78 @@ class LoteriaTest extends TestCase
         $this->post("/loteria/{$sorteo->id}/ingreso", ['cuenta_id' => $cuenta->id])->assertSessionHas('error', 'El dinero de este sorteo ya está registrado en tesorería.');
 
         $this->delete("/loteria/{$sorteo->id}")->assertSessionHas('error', 'No se puede eliminar un sorteo con talonarios ya liquidados.');
+    }
+
+    public function test_series_que_no_empiezan_en_uno_y_entrega_desde_el_listado(): void
+    {
+        $this->anioActualConImporte();
+        $hermano = Hermano::factory()->create(['numero' => 12, 'nombre' => 'Rosario', 'apellido1' => 'Ortega']);
+        Hermano::factory()->deBaja()->create(['nombre' => 'Baldomero', 'apellido1' => 'Bajista']);
+        $sorteo = SorteoLoteria::query()->create(['nombre' => 'Navidad', 'precio' => 5, 'donativo' => 1]);
+        $this->entrarComo('tesoreria');
+
+        $this->get("/loteria/{$sorteo->id}")->assertOk()->assertSee('Empieza en el nº')->assertSee('Ortega')->assertDontSee('Bajista');
+
+        $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 3, 'participaciones' => 10, 'desde' => 80])->assertSessionHas('ok', 'Creados 3 talonarios.');
+        $this->assertSame([80, 81, 82], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+        $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 2, 'participaciones' => 10, 'desde' => 82])->assertSessionHas('error', 'Ya existe el talonario nº 82 en este sorteo.');
+        $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 2, 'participaciones' => 10])->assertSessionHas('ok');
+        $this->assertSame([80, 81, 82, 83, 84], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+
+        [$t80, $t81] = Talonario::query()->orderBy('numero')->get()->all();
+        $this->post("/loteria/talonarios/{$t80->id}/entregar", ['hermano_id' => $hermano->id])->assertSessionHas('ok', 'Talonario 80 entregado.');
+        $this->assertSame($hermano->id, $t80->fresh()?->hermano_id);
+        $this->get("/loteria/{$sorteo->id}")->assertSee('ya tiene 1');
+
+        $this->put("/loteria/talonarios/{$t81->id}", ['numero' => 80, 'participaciones' => 10])->assertSessionHas('error', 'Ya existe el talonario nº 80 en este sorteo.');
+        $this->put("/loteria/talonarios/{$t81->id}", ['numero' => 181, 'participaciones' => 20])->assertSessionHas('ok', 'Talonario nº 181 guardado.');
+        $this->assertSame([181, 20], [$t81->fresh()?->numero, $t81->fresh()?->participaciones]);
+
+        $this->delete("/loteria/talonarios/{$t80->id}")->assertSessionHas('error', 'El talonario 80 está entregado; anula antes la entrega.');
+        $this->delete("/loteria/talonarios/{$t81->id}")->assertSessionHas('ok', 'Talonario nº 181 eliminado.');
+
+        $this->post("/loteria/{$sorteo->id}/renumerar", ['desde' => 1])->assertSessionHas('ok', 'Renumerados 4 talonarios empezando en el 1.');
+        $this->assertSame([1, 2, 3, 4], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+        $this->assertSame(1, $t80->fresh()?->numero);
+        $this->assertSame($hermano->id, $t80->fresh()?->hermano_id);
+
+        $this->entrarComo('consulta');
+        $this->put("/loteria/talonarios/{$t80->id}", ['numero' => 5, 'participaciones' => 10])->assertForbidden();
+        $this->post("/loteria/{$sorteo->id}/renumerar", ['desde' => 5])->assertForbidden();
+    }
+
+    public function test_borrar_varios_talonarios_y_cambiar_cuantos_hay(): void
+    {
+        $this->anioActualConImporte();
+        $hermano = Hermano::factory()->create();
+        $sorteo = SorteoLoteria::query()->create(['nombre' => 'Navidad', 'precio' => 5, 'donativo' => 1]);
+        $this->entrarComo('tesoreria');
+
+        $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 10, 'participaciones' => 20, 'desde' => 80])->assertSessionHas('ok');
+        $talonarios = Talonario::query()->orderBy('numero')->get();
+        $this->post("/loteria/talonarios/{$talonarios[1]->id}/entregar", ['hermano_id' => $hermano->id])->assertSessionHas('ok');
+
+        $this->get("/loteria/{$sorteo->id}")->assertOk()->assertSee('Eliminar marcados');
+        $this->delete("/loteria/{$sorteo->id}/talonarios", [])->assertSessionHasErrors('ids');
+        $this->delete("/loteria/{$sorteo->id}/talonarios", ['ids' => [$talonarios[0]->id, $talonarios[1]->id]])->assertSessionHas('error', 'El talonario nº 81 está entregado; anula antes la entrega.');
+        $this->delete("/loteria/{$sorteo->id}/talonarios", ['ids' => [$talonarios[0]->id, $talonarios[2]->id]])->assertSessionHas('ok', '2 talonarios eliminados.');
+        $this->assertSame([81, 83, 84, 85, 86, 87, 88, 89], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+
+        $otro = SorteoLoteria::query()->create(['nombre' => 'Niño', 'precio' => 5, 'donativo' => 1]);
+        $this->delete("/loteria/{$otro->id}/talonarios", ['ids' => [$talonarios[3]->id]])->assertSessionHas('error', 'Marca al menos un talonario.');
+
+        $datos = ['nombre' => 'Navidad', 'precio' => 5, 'donativo' => 1];
+        $this->get("/loteria/{$sorteo->id}/editar")->assertOk()->assertSee('Número de talonarios');
+        $this->put("/loteria/{$sorteo->id}", $datos + ['talonarios' => 5])->assertSessionHas('ok', 'Sorteo actualizado. Quitados 3 talonarios.');
+        $this->assertSame([81, 83, 84, 85, 86], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+
+        $this->put("/loteria/{$sorteo->id}", $datos + ['talonarios' => 7])->assertSessionHas('ok', 'Sorteo actualizado. Añadidos 2 talonarios.');
+        $this->assertSame([81, 83, 84, 85, 86, 87, 88], Talonario::query()->orderBy('numero')->pluck('numero')->all());
+        $this->assertSame(20, Talonario::query()->where('numero', 88)->value('participaciones'));
+
+        $this->put("/loteria/{$sorteo->id}", ['nombre' => 'Cambiado', 'precio' => 5, 'donativo' => 1, 'talonarios' => 0])
+            ->assertSessionHas('error', 'Para dejar 0 hay que quitar los últimos, pero el talonario nº 81 está entregado; anula antes la entrega.');
+        $this->assertSame(['Navidad', 7], [$sorteo->fresh()?->nombre, Talonario::query()->where('sorteo_loteria_id', $sorteo->id)->count()]);
     }
 
     public function test_editar_eliminar_y_permisos(): void

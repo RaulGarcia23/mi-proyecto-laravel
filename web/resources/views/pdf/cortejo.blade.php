@@ -8,14 +8,15 @@
         <h3 style="color: #861117; margin: 14px 0 6px; font-size: 12pt">{{ $paso === 'Cortejo general' ? $paso : 'Paso de '.$paso }}</h3>
         @foreach ($tramos as $tramo => $papeletas)
             <table style="margin-bottom: 8px">
-                <thead><tr><th colspan="5">{{ $tramo }} · {{ $papeletas->count() }}</th></tr></thead>
+                <thead><tr><th colspan="6">{{ $tramo }} · {{ $papeletas->count() }}</th></tr></thead>
                 <tbody>
                 @foreach ($papeletas as $papeleta)
                     <tr>
+                        <td style="width: 8%">{{ $papeleta->orden ? 'P. '.(int) ceil($papeleta->orden / 2) : '' }}</td>
                         <td style="width: 8%">{{ $papeleta->numero }}</td>
-                        <td style="width: 38%">{{ $papeleta->hermano->nombre_listado }}</td>
-                        <td style="width: 24%">{{ $papeleta->sitio->nombre }}</td>
-                        <td style="width: 16%">{{ $papeleta->hermano->telefono }}</td>
+                        <td style="width: 34%">{{ $papeleta->hermano->nombre_listado }}</td>
+                        <td style="width: 22%">{{ $papeleta->sitio->nombre }}</td>
+                        <td style="width: 14%">{{ $papeleta->hermano->telefono }}</td>
                         <td class="centro">{{ $papeleta->pagada ? '' : 'Sin pagar' }}</td>
                     </tr>
                 @endforeach

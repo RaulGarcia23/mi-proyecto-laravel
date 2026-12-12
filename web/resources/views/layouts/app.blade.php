@@ -37,6 +37,7 @@
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                     <li><span class="dropdown-item-text small text-muted">{{ \App\Services\UsuarioService::ROLES[auth()->user()->getRoleNames()->first()] ?? 'Sin rol' }}</span></li>
                     <li><a class="dropdown-item" href="{{ route('perfil.editar') }}"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
+                    <li><a class="dropdown-item" href="{{ route('web.inicio') }}" target="_blank"><i class="bi bi-globe2 me-2"></i>Ver la web pública</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form method="post" action="{{ route('logout') }}">

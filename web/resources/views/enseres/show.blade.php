@@ -116,8 +116,8 @@
                 </div>
                 @if ($enser->prestamos->isNotEmpty())
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-                            <thead><tr><th class="ps-3">Prestado a</th><th>Salida</th><th>Prevista</th><th>Devuelto</th><th class="pe-3">Observaciones</th></tr></thead>
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th class="ps-3">Prestado a</th><th>Salida</th><th>Prevista</th><th>Devuelto</th><th>Observaciones</th>@can('enseres.editar')<th class="pe-3"></th>@endcan</tr></thead>
                             <tbody>
                             @foreach ($enser->prestamos as $historico)
                                 <tr>
@@ -125,7 +125,21 @@
                                     <td>{{ $historico->fecha_salida->format('d/m/Y') }}</td>
                                     <td>{{ $historico->fecha_prevista?->format('d/m/Y') ?? '—' }}</td>
                                     <td>{!! $historico->fecha_devolucion ? e($historico->fecha_devolucion->format('d/m/Y')) : '<span class="badge text-bg-warning">Fuera</span>' !!}</td>
-                                    <td class="pe-3 small">{{ $historico->observaciones }}</td>
+                                    <td class="small">{{ $historico->observaciones }}</td>
+                                    @can('enseres.editar')
+                                        <td class="pe-3 text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" title="Corregir" data-bs-toggle="modal" data-bs-target="#modal-prestamo-enser"
+                                                    data-accion="{{ route('enseres.prestamos.update', $historico->id) }}" data-titulo="Corregir el préstamo a {{ $historico->prestado_a }}"
+                                                    data-campo-prestado_a="{{ $historico->prestado_a }}" data-campo-contacto="{{ $historico->contacto }}"
+                                                    data-campo-fecha_salida="{{ $historico->fecha_salida->format('Y-m-d') }}" data-campo-fecha_prevista="{{ $historico->fecha_prevista?->format('Y-m-d') }}"
+                                                    data-campo-fecha_devolucion="{{ $historico->fecha_devolucion?->format('Y-m-d') }}" data-campo-observaciones="{{ $historico->observaciones }}"><i class="bi bi-pencil"></i></button>
+                                            <form method="post" action="{{ route('enseres.prestamos.destroy', $historico->id) }}" class="d-inline" data-confirmar="¿Eliminar este préstamo del historial?">
+                                                @csrf
+                                                @method('delete')
+                                                <button class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    @endcan
                                 </tr>
                             @endforeach
                             </tbody>
@@ -135,4 +149,50 @@
             </div>
         </div>
     </div>
+
+    @can('enseres.editar')
+        <div class="modal fade" id="modal-prestamo-enser" tabindex="-1" aria-labelledby="titulo-modal-prestamo-enser" aria-hidden="true" data-modal-accion>
+            <div class="modal-dialog">
+                <form class="modal-content" method="post" action="#">
+                    @csrf
+                    @method('put')
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="titulo-modal-prestamo-enser" data-modal-titulo>Corregir préstamo</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="pe-prestado_a">Prestado a</label>
+                            <input class="form-control" id="pe-prestado_a" name="prestado_a" maxlength="150" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="pe-contacto">Contacto</label>
+                            <input class="form-control" id="pe-contacto" name="contacto" maxlength="150">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="pe-fecha_salida">Salida</label>
+                            <input type="date" class="form-control" id="pe-fecha_salida" name="fecha_salida" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="pe-fecha_prevista">Prevista</label>
+                            <input type="date" class="form-control" id="pe-fecha_prevista" name="fecha_prevista">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="pe-fecha_devolucion">Devuelto el</label>
+                            <input type="date" class="form-control" id="pe-fecha_devolucion" name="fecha_devolucion" max="{{ now()->toDateString() }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="pe-observaciones">Observaciones</label>
+                            <input class="form-control" id="pe-observaciones" name="observaciones" maxlength="500">
+                            <div class="form-text">Deja «Devuelto el» vacío si todavía no ha vuelto.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endcan
 @endsection

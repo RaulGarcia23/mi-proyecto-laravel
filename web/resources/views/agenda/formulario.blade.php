@@ -71,6 +71,13 @@
                         <label class="form-label" for="descripcion">Descripción</label>
                         <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="2000">{{ old('descripcion', $evento->descripcion) }}</textarea>
                     </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="publico" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="publico" name="publico" value="1" @checked(old('publico', $evento->publico))>
+                            <label class="form-check-label" for="publico">Mostrar en los próximos actos de la web pública</label>
+                        </div>
+                    </div>
                 </div>
                 <div class="mt-4 d-flex gap-2">
                     <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Guardar</button>

@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UsuarioRequest;
 use App\Models\User;
+use App\Services\HermanoService;
 use App\Services\UsuarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UsuarioController extends Controller
@@ -47,5 +49,21 @@ class UsuarioController extends Controller
         $this->usuarios->eliminar($this->usuarios->obtener($id), $request->user());
 
         return redirect()->route('usuarios.index')->with('ok', 'Usuario eliminado.');
+    }
+
+    public function asignarHermano(Request $request, HermanoService $hermanos): RedirectResponse
+    {
+        $datos = $request->validate([
+            'hermano_id' => ['required', 'integer', 'exists:hermanos,id'],
+            'rol' => ['nullable', Rule::in(array_keys(UsuarioService::ROLES))],
+        ], ['hermano_id.required' => 'Elige un hermano de la lista.'], ['hermano_id' => 'hermano']);
+
+        $hermano = $hermanos->obtener((int) $datos['hermano_id']);
+        $rol = $datos['rol'] ?? null;
+        $this->usuarios->asignarRolAHermano($hermano, $rol, $request->user());
+
+        return back()->with('ok', $rol === null
+            ? "{$hermano->nombre_completo} ya no tiene acceso a la gestión."
+            : "{$hermano->nombre_completo} tiene ahora el rol «".UsuarioService::ROLES[$rol].'».');
     }
 }

@@ -16,9 +16,10 @@ use Illuminate\Support\Carbon;
  * @property bool $todo_el_dia
  * @property string|null $lugar
  * @property string|null $descripcion
+ * @property bool $publico
  */
 #[Table('eventos')]
-#[Fillable(['titulo', 'tipo', 'inicio', 'fin', 'todo_el_dia', 'lugar', 'descripcion'])]
+#[Fillable(['titulo', 'tipo', 'inicio', 'fin', 'todo_el_dia', 'lugar', 'descripcion', 'publico'])]
 class Evento extends Model
 {
     public const TIPOS = [
@@ -47,6 +48,7 @@ class Evento extends Model
             'inicio' => 'datetime',
             'fin' => 'datetime',
             'todo_el_dia' => 'boolean',
+            'publico' => 'boolean',
         ];
     }
 }

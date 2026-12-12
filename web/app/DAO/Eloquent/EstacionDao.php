@@ -58,6 +58,8 @@ class EstacionDao extends EloquentDao implements EstacionDaoInterface
         return $consulta
             ->orderBy('papeletas.trono_id')
             ->orderBy('papeletas.tramo')
+            ->orderByRaw('papeletas.orden IS NULL')
+            ->orderBy('papeletas.orden')
             ->orderBy('sitios_cortejo.orden')
             ->orderBy('hermanos.apellido1')
             ->orderBy('hermanos.apellido2')
@@ -95,6 +97,46 @@ class EstacionDao extends EloquentDao implements EstacionDaoInterface
     public function siguienteNumero(Estacion $estacion): int
     {
         return ((int) Papeleta::query()->where('estacion_id', $estacion->id)->max('numero')) + 1;
+    }
+
+    public function existeNumero(Estacion $estacion, int $numero, ?int $exceptoId = null): bool
+    {
+        return Papeleta::query()
+            ->where('estacion_id', $estacion->id)
+            ->where('numero', $numero)
+            ->when($exceptoId !== null, fn (Builder $q) => $q->whereKeyNot($exceptoId))
+            ->exists();
+    }
+
+    public function renumerar(Estacion $estacion, int $desde): int
+    {
+        $ids = Papeleta::query()->where('estacion_id', $estacion->id)->orderBy('numero')->orderBy('id')->pluck('id')->all();
+        $desplazamiento = $this->siguienteNumero($estacion) + $desde + count($ids);
+
+        Papeleta::query()->where('estacion_id', $estacion->id)->increment('numero', $desplazamiento);
+        foreach ($ids as $i => $id) {
+            Papeleta::query()->whereKey($id)->update(['numero' => $desde + $i]);
+        }
+
+        return count($ids);
+    }
+
+    public function paraOrganizar(Estacion $estacion, int $tronoId, array $sitioIds, bool $soloSinTramo): Collection
+    {
+        return Papeleta::query()
+            ->with(['hermano', 'sitio'])
+            ->where('estacion_id', $estacion->id)
+            ->where('trono_id', $tronoId)
+            ->whereIn('sitio_cortejo_id', $sitioIds)
+            ->when($soloSinTramo, fn (Builder $q) => $q->whereNull('tramo'))
+            ->get();
+    }
+
+    public function asignarTramos(array $asignaciones): void
+    {
+        foreach ($asignaciones as $fila) {
+            Papeleta::query()->whereKey($fila['id'])->update(['tramo' => $fila['tramo'], 'orden' => $fila['orden']]);
+        }
     }
 
     public function ocupadas(Estacion $estacion, int $sitioId): int

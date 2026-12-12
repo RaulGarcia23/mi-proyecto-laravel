@@ -85,6 +85,6 @@ class InformesTest extends TestCase
 
     public function test_dashboard(): void
     {
-        $this->get('/')->assertOk()->assertSee('Hermanos activos')->assertSee('18,00 €');
+        $this->get('/gestion')->assertOk()->assertSee('Hermanos activos')->assertSee('18,00 €');
     }
 }

@@ -37,11 +37,11 @@
                         @endforeach
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="numero_hermano">Nº de hermano</label>
-                    <input type="number" min="1" class="form-control" id="numero_hermano" name="numero_hermano" value="{{ old('numero_hermano', $donativo->hermano?->numero) }}" placeholder="Si es hermano">
+                <div class="col-md-6">
+                    <label class="form-label" for="numero_hermano">Hermano</label>
+                    <x-selector-hermano campo="numero_hermano" :hermano="$donativo->hermano" placeholder="Si es hermano, búscalo aquí…" />
                 </div>
-                <div class="col-md-8">
+                <div class="col-md-6">
                     <label class="form-label" for="donante">O nombre del donante</label>
                     <input class="form-control" id="donante" name="donante" maxlength="150" value="{{ old('donante', $donativo->donante) }}" placeholder="Persona, familia, empresa o hermandad">
                 </div>

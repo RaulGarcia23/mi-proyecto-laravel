@@ -168,6 +168,43 @@ class TunicaService
         return $this->tunicas->actualizarPrestamo($prestamo, ['fianza_devuelta' => true]);
     }
 
+    /** @param array{fecha_entrega: string, fecha_devolucion?: ?string, fianza?: mixed, fianza_devuelta?: bool, observaciones?: ?string} $datos */
+    public function corregirPrestamo(PrestamoTunica $prestamo, array $datos): PrestamoTunica
+    {
+        $entrega = Carbon::parse($datos['fecha_entrega']);
+        $devolucion = empty($datos['fecha_devolucion']) ? null : Carbon::parse($datos['fecha_devolucion']);
+        if ($devolucion !== null && $devolucion->lt($entrega)) {
+            throw new ReglaNegocioException('La fecha de devolución no puede ser anterior a la de entrega.');
+        }
+
+        if ($devolucion === null && $prestamo->fecha_devolucion !== null) {
+            $activa = $prestamo->tunica->prestamoActivo;
+            if ($activa !== null && $activa->id !== $prestamo->id) {
+                throw new ReglaNegocioException("La túnica {$prestamo->tunica->codigo} ya está prestada a {$activa->hermano->nombre_completo}.");
+            }
+            $otra = $this->tunicas->prestamoActivoDeHermano($prestamo->hermano_id);
+            if ($otra !== null && $otra->id !== $prestamo->id) {
+                throw new ReglaNegocioException("{$prestamo->hermano->nombre_completo} ya tiene la túnica {$otra->tunica->codigo} sin devolver.");
+            }
+        }
+
+        $fianza = round((float) ($datos['fianza'] ?? 0), 2);
+
+        return $this->tunicas->actualizarPrestamo($prestamo, [
+            'fecha_entrega' => $entrega,
+            'anio_cofrade_id' => $this->anios->paraFecha($entrega)->id,
+            'fecha_devolucion' => $devolucion,
+            'fianza' => $fianza,
+            'fianza_devuelta' => $fianza > 0 && (bool) ($datos['fianza_devuelta'] ?? false),
+            'observaciones' => $datos['observaciones'] ?? null,
+        ]);
+    }
+
+    public function eliminarPrestamo(PrestamoTunica $prestamo): void
+    {
+        $this->tunicas->eliminarPrestamo($prestamo);
+    }
+
     /** @return Collection<int, PrestamoTunica> */
     public function prestadas(): Collection
     {

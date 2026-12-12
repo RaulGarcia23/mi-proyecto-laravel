@@ -51,4 +51,30 @@
             </div>
         </div>
     @endforelse
+
+    @if ($descartes->isNotEmpty())
+        <details class="card mt-4">
+            <summary class="card-header fw-semibold small">{{ $descartes->count() === 1 ? '1 pareja marcada' : $descartes->count().' parejas marcadas' }} como personas distintas</summary>
+            <ul class="list-group list-group-flush">
+                @foreach ($descartes as $descarte)
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
+                        <span>
+                            @foreach ([$descarte->hermanoA, $descarte->hermanoB] as $hermano)
+                                @if ($hermano)
+                                    <a href="{{ route('hermanos.show', $hermano->id) }}" class="text-body">nº {{ $hermano->numero }} · {{ $hermano->nombre_listado }}</a>
+                                @else
+                                    <span class="text-muted">ficha eliminada</span>
+                                @endif
+                                @if ($loop->first)<span class="text-muted mx-1">y</span>@endif
+                            @endforeach
+                        </span>
+                        <form method="post" action="{{ route('hermanos.duplicados.recuperar', $descarte->id) }}">
+                            @csrf
+                            <button class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-arrow-counterclockwise me-1"></i> Volver a revisar</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
 @endsection

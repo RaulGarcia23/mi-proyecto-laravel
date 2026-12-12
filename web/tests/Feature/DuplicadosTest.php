@@ -44,7 +44,7 @@ class DuplicadosTest extends TestCase
         ], array_map(fn (array $p) => [$p['a']->numero, $p['b']->numero, $p['nivel'], $p['motivo']], $parejas));
 
         $this->get('/hermanos/duplicados')->assertOk()->assertSee('Casi seguro')->assertSee('¿DNI mal copiado?');
-        $this->get('/')->assertOk()->assertSee('1 posible ficha duplicada');
+        $this->get('/gestion')->assertOk()->assertSee('1 posible ficha duplicada');
 
         $this->post('/hermanos/duplicados/descartar', ['a' => $f->id, 'b' => $e->id])->assertSessionHas('ok');
         $this->post('/hermanos/duplicados/descartar', ['a' => $e->id, 'b' => $f->id])->assertSessionHas('ok');

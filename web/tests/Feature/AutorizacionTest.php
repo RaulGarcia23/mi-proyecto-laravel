@@ -58,7 +58,7 @@ class AutorizacionTest extends TestCase
         $this->anioActualConImporte();
         $this->entrarComo('consulta');
 
-        $this->get('/')
+        $this->get('/gestion')
             ->assertOk()
             ->assertSee('Hermanos')
             ->assertDontSee('Usuarios')

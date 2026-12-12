@@ -12,8 +12,9 @@ class AutenticacionTest extends TestCase
 
     public function test_un_invitado_es_redirigido_al_login(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/gestion')->assertRedirect(route('login'));
         $this->get('/hermanos')->assertRedirect(route('login'));
+        $this->get('/')->assertOk()->assertSee('Iniciar sesión');
     }
 
     public function test_muestra_el_formulario_de_acceso(): void

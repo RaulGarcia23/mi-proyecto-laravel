@@ -68,14 +68,14 @@ class ProteccionDatosYCopiasTest extends TestCase
         $this->assertNotNull($antigua->fresh()?->anonimizado_en);
         $this->assertNull($reciente->fresh()?->anonimizado_en);
         $this->get('/proteccion-datos')->assertOk()->assertSee('No hay bajas tan antiguas');
-        $this->get('/')->assertOk()->assertSee('sin la cláusula de protección de datos firmada');
+        $this->get('/gestion')->assertOk()->assertSee('sin la cláusula de protección de datos firmada');
     }
 
     public function test_copias_automaticas_en_el_servidor(): void
     {
         Storage::fake('local');
         $this->entrarComo('admin');
-        $this->get('/')->assertOk()->assertSee('Todavía no se ha hecho ninguna copia de seguridad');
+        $this->get('/gestion')->assertOk()->assertSee('Todavía no se ha hecho ninguna copia de seguridad');
 
         Storage::disk('local')->put('junta/foto.jpg', 'imagen');
         config(['resucitado.copias.conservar' => 2]);
@@ -103,7 +103,7 @@ class ProteccionDatosYCopiasTest extends TestCase
         $this->get('/copias/automaticas/..%2F.env')->assertNotFound();
         $this->delete('/copias/automaticas/copia-2020-01-08-000000.zip')->assertRedirect('/copias');
         Storage::disk('local')->assertMissing('copias/copia-2020-01-08-000000.zip');
-        $this->get('/')->assertOk()->assertDontSee('copia de seguridad es del');
+        $this->get('/gestion')->assertOk()->assertDontSee('copia de seguridad es del');
     }
 
     public function test_copia_automatica_solo_cuando_toca(): void

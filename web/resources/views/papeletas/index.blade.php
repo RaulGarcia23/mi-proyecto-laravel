@@ -31,11 +31,11 @@
                         <form method="post" action="{{ route('papeletas.store') }}" class="row g-3">
                             @csrf
                             <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
-                            <div class="col-4">
-                                <label class="form-label" for="numero">Nº hermano</label>
-                                <input type="number" min="1" class="form-control @error('numero') is-invalid @enderror" id="numero" name="numero" required autofocus value="{{ old('numero') }}">
+                            <div class="col-12">
+                                <label class="form-label" for="numero">Hermano</label>
+                                <x-selector-hermano campo="numero" requerido autofocus />
                             </div>
-                            <div class="col-8">
+                            <div class="col-12">
                                 <label class="form-label" for="sitio_cortejo_id">Sitio</label>
                                 <select class="form-select" id="sitio_cortejo_id" name="sitio_cortejo_id" required>
                                     @foreach ($sitios as $sitio)
@@ -141,7 +141,74 @@
                                 <label class="form-label small" for="observaciones_estacion">Indicaciones para la papeleta</label>
                                 <textarea class="form-control" id="observaciones_estacion" name="observaciones" rows="2" maxlength="2000" placeholder="Ej.: Presentarse en la parroquia a las 18:30 con túnica y medalla.">{{ $estacion->observaciones }}</textarea>
                             </div>
+                            <div class="col-12 small fw-semibold mt-3">Solicitudes desde la zona de hermanos</div>
+                            <div class="col-6">
+                                <label class="form-label small" for="solicitudes_desde">Desde</label>
+                                <input type="date" class="form-control" id="solicitudes_desde" name="solicitudes_desde" value="{{ $estacion->solicitudes_desde?->format('Y-m-d') }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" for="solicitudes_hasta">Hasta</label>
+                                <input type="date" class="form-control" id="solicitudes_hasta" name="solicitudes_hasta" value="{{ $estacion->solicitudes_hasta?->format('Y-m-d') }}">
+                            </div>
+                            <div class="col-12 form-text mt-0">Sin fecha «desde» el plazo está cerrado.@if ($estacion->solicitudesAbiertas()) <span class="text-success">Ahora mismo está abierto.</span>@endif</div>
                             <div class="col-12"><button class="btn btn-sm btn-outline-primary">Guardar</button></div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header fw-semibold"><i class="bi bi-diagram-3 me-1"></i> Organizar el cortejo</div>
+                    <div class="card-body">
+                        <p class="small text-muted">Reparte automáticamente en tramos y parejas a los hermanos de un paso. Después puedes retocar cada papeleta a mano.</p>
+                        <form method="post" action="{{ route('papeletas.organizar') }}" class="row g-2" data-confirmar="¿Reorganizar los tramos de ese paso? Se cambiarán el tramo y la pareja de esas papeletas.">
+                            @csrf
+                            <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
+                            <div class="col-12">
+                                <label class="form-label small" for="org-trono">Paso</label>
+                                <select class="form-select form-select-sm" id="org-trono" name="trono_id" required>
+                                    @foreach ($tronos as $trono)
+                                        <option value="{{ $trono->id }}" @selected((int) old('trono_id') === $trono->id)>{{ $trono->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <span class="form-label small d-block">Sitios que se reparten</span>
+                                @foreach ($sitios->filter(fn ($s) => $s->requiere_paso) as $sitio)
+                                    <div class="form-check form-check-inline small">
+                                        <input class="form-check-input" type="checkbox" id="org-sitio-{{ $sitio->id }}" name="sitios[]" value="{{ $sitio->id }}" @checked($sitio->solicitable && ! str_starts_with(mb_strtolower($sitio->nombre), 'costaler'))>
+                                        <label class="form-check-label" for="org-sitio-{{ $sitio->id }}">{{ $sitio->nombre }}</label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" for="org-tramos">Nº de tramos</label>
+                                <input type="number" min="1" max="50" class="form-control form-control-sm" id="org-tramos" name="tramos" value="{{ old('tramos', 4) }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" for="org-primer">Empezar en el tramo</label>
+                                <input type="number" min="1" max="99" class="form-control form-control-sm" id="org-primer" name="primer_tramo" value="{{ old('primer_tramo', 1) }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small" for="org-criterio">Ordenar por</label>
+                                <select class="form-select form-select-sm" id="org-criterio" name="criterio">
+                                    @foreach (\App\Services\EstacionService::CRITERIOS_CORTEJO as $clave => $nombre)
+                                        <option value="{{ $clave }}" @selected(old('criterio') === $clave)>{{ $nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch small">
+                                    <input type="hidden" name="antiguos_cerca" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="org-antiguos" name="antiguos_cerca" value="1" checked>
+                                    <label class="form-check-label" for="org-antiguos">Los hermanos más antiguos, más cerca del paso</label>
+                                </div>
+                                <div class="form-check form-switch small">
+                                    <input type="hidden" name="solo_sin_tramo" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="org-sin-tramo" name="solo_sin_tramo" value="1">
+                                    <label class="form-check-label" for="org-sin-tramo">Solo las papeletas que aún no tienen tramo</label>
+                                </div>
+                            </div>
+                            <div class="col-12"><button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-magic me-1"></i> Organizar</button></div>
                         </form>
                     </div>
                 </div>
@@ -149,6 +216,88 @@
         </div>
 
         <div class="col-xl-8">
+            @if ($solicitudes->isNotEmpty())
+                <div class="card mb-4 border-warning">
+                    <div class="card-header fw-semibold"><i class="bi bi-inbox me-1"></i> {{ $solicitudes->count() === 1 ? '1 solicitud' : $solicitudes->count().' solicitudes' }} desde la zona de hermanos</div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Hermano</th><th>Pide</th><th>Enviada</th>@can('papeletas.editar')<th></th>@endcan</tr></thead>
+                            <tbody>
+                            @foreach ($solicitudes as $solicitud)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('hermanos.show', $solicitud->hermano_id) }}" class="text-body">{{ $solicitud->hermano->nombre_listado }}</a>
+                                        <div class="small text-muted">Nº {{ $solicitud->hermano->numero }}</div>
+                                    </td>
+                                    <td>
+                                        {{ $solicitud->sitio->nombre }}{{ $solicitud->trono ? ' · '.$solicitud->trono->nombre : '' }}
+                                        @if ($solicitud->observaciones)<div class="small text-muted">{{ $solicitud->observaciones }}</div>@endif
+                                    </td>
+                                    <td class="small text-nowrap">{{ $solicitud->created_at?->format('d/m/Y H:i') }}</td>
+                                    @can('papeletas.editar')
+                                        <td class="text-end">
+                                            <form method="post" action="{{ route('papeletas.solicitudes.aceptar', $solicitud->id) }}" class="d-inline-flex gap-1 align-items-center">
+                                                @csrf
+                                                <input type="number" min="1" max="99" name="tramo" class="form-control form-control-sm" style="width: 5.5rem" placeholder="Tramo" aria-label="Tramo">
+                                                <button class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-check-lg me-1"></i>Aceptar</button>
+                                            </form>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" title="Rechazar" data-bs-toggle="modal" data-bs-target="#modal-rechazar"
+                                                    data-accion="{{ route('papeletas.solicitudes.rechazar', $solicitud->id) }}" data-titulo="Rechazar la solicitud de {{ $solicitud->hermano->nombre_completo }}"><i class="bi bi-x-lg"></i></button>
+                                        </td>
+                                    @endcan
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @can('papeletas.editar')
+                    <div class="modal fade" id="modal-rechazar" tabindex="-1" aria-labelledby="titulo-modal-rechazar" aria-hidden="true" data-modal-accion>
+                        <div class="modal-dialog">
+                            <form class="modal-content" method="post" action="#">
+                                @csrf
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="titulo-modal-rechazar" data-modal-titulo>Rechazar solicitud</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <label class="form-label" for="motivo-rechazo">Motivo (lo verá el hermano)</label>
+                                    <textarea class="form-control" id="motivo-rechazo" name="motivo" rows="3" maxlength="255" placeholder="Ej.: ya no quedan varas; puedes pedir cirio en el mismo tramo."></textarea>
+                                    <div class="form-text">Después podrá enviar otra solicitud mientras el plazo siga abierto.</div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button class="btn btn-danger"><i class="bi bi-x-lg me-1"></i> Rechazar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                @endcan
+            @endif
+
+            @if ($rechazadas->isNotEmpty())
+                <details class="card mb-4">
+                    <summary class="card-header fw-semibold small">{{ $rechazadas->count() === 1 ? '1 solicitud rechazada' : $rechazadas->count().' solicitudes rechazadas' }}</summary>
+                    <ul class="list-group list-group-flush">
+                        @foreach ($rechazadas as $rechazada)
+                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
+                                <span>
+                                    <strong>{{ $rechazada->hermano->nombre_listado }}</strong> · {{ $rechazada->sitio->nombre }}{{ $rechazada->trono ? ' · '.$rechazada->trono->nombre : '' }}
+                                    @if ($rechazada->motivo)<span class="text-muted d-block">{{ $rechazada->motivo }}</span>@endif
+                                </span>
+                                @can('papeletas.editar')
+                                    <form method="post" action="{{ route('papeletas.solicitudes.recuperar', $rechazada->id) }}">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-arrow-counterclockwise me-1"></i> Recuperar</button>
+                                    </form>
+                                @endcan
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+
             <div class="card mb-4">
                 <div class="card-body">
                     <form method="get" class="row g-2 align-items-end">
@@ -199,7 +348,15 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">{{ $papeletas->count() }} papeletas</span>
                     @can('papeletas.editar')
-                        <button class="btn btn-sm btn-outline-success" form="pagar-masivo"><i class="bi bi-check2-all me-1"></i> Marcar seleccionadas como pagadas</button>
+                        <div class="d-flex flex-wrap gap-2">
+                            <form method="post" action="{{ route('papeletas.renumerar') }}" class="d-flex gap-1" data-confirmar="¿Cambiar el número de todas las papeletas de este año? Se mantiene el orden actual.">
+                                @csrf
+                                <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
+                                <input type="number" min="1" max="99999" name="desde" class="form-control form-control-sm" style="width: 6rem" value="1" aria-label="Renumerar desde el número" title="Renumerar todas desde este número">
+                                <button class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-sort-numeric-down me-1"></i> Renumerar</button>
+                            </form>
+                            <button class="btn btn-sm btn-outline-success" form="pagar-masivo"><i class="bi bi-check2-all me-1"></i> Marcar seleccionadas como pagadas</button>
+                        </div>
                     @endcan
                 </div>
                 <div class="table-responsive">
@@ -228,7 +385,7 @@
                                     <div class="small text-muted">Nº {{ $papeleta->hermano->numero }}</div>
                                 </td>
                                 <td>{{ $papeleta->sitio->nombre }}</td>
-                                <td class="small">{{ $papeleta->trono?->nombre ?? '—' }}{{ $papeleta->tramo ? ' · tramo '.$papeleta->tramo : '' }}</td>
+                                <td class="small">{{ $papeleta->trono?->nombre ?? '—' }}{{ $papeleta->tramo ? ' · tramo '.$papeleta->tramo : '' }}{{ $papeleta->orden ? ' · pareja '.(int) ceil($papeleta->orden / 2) : '' }}</td>
                                 <td class="text-end">
                                     @euros($papeleta->importe)
                                     <div>@if ($papeleta->pagada)<span class="badge text-bg-success">Pagada</span>@else<span class="badge text-bg-warning">Sin pagar</span>@endif</div>

@@ -24,6 +24,7 @@ class RolesPermisosSeeder extends Seeder
         'caridad.ver', 'caridad.editar',
         'donativos.ver', 'donativos.editar',
         'ventas.ver', 'ventas.editar',
+        'web.editar',
         'usuarios.gestionar',
         'copias.gestionar',
     ];
@@ -37,6 +38,7 @@ class RolesPermisosSeeder extends Seeder
             'papeletas.ver', 'papeletas.editar', 'loteria.ver', 'agenda.editar',
             'caridad.ver', 'caridad.editar',
             'donativos.ver', 'donativos.editar', 'ventas.ver', 'ventas.editar',
+            'web.editar',
         ],
         'tesoreria' => [
             'hermanos.ver', 'listados.ver', 'cuotas.ver', 'cuotas.editar', 'junta.ver', 'reuniones.ver',

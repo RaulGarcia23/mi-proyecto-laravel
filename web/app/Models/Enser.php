@@ -25,6 +25,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $valor
  * @property string|null $procedencia
  * @property string|null $foto
+ * @property bool $visible_web
  * @property string|null $observaciones
  * @property-read PrestamoEnser|null $prestamoActivo
  * @property-read Collection<int, PrestamoEnser> $prestamos
@@ -32,7 +33,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Table('enseres')]
 #[Fillable([
     'codigo', 'nombre', 'categoria', 'descripcion', 'ubicacion', 'estado', 'cantidad',
-    'fecha_adquisicion', 'valor', 'procedencia', 'foto', 'observaciones',
+    'fecha_adquisicion', 'valor', 'procedencia', 'foto', 'visible_web', 'observaciones',
 ])]
 class Enser extends Model
 {
@@ -61,6 +62,7 @@ class Enser extends Model
     protected $attributes = [
         'estado' => 'bueno',
         'cantidad' => 1,
+        'visible_web' => false,
     ];
 
     protected function casts(): array
@@ -69,6 +71,7 @@ class Enser extends Model
             'cantidad' => 'integer',
             'fecha_adquisicion' => 'date',
             'valor' => 'decimal:2',
+            'visible_web' => 'boolean',
         ];
     }
 

@@ -183,7 +183,7 @@ const leerRecientes = () => {
 
 const registrarVisita = () => {
     const ruta = window.location.pathname;
-    if (ruta === '/' || /\/(editar|nuevo|nueva|revisar)$/.test(ruta) || !document.querySelector('.sidebar')) return;
+    if (ruta === '/gestion' || /\/(editar|nuevo|nueva|revisar)$/.test(ruta) || !document.querySelector('.sidebar')) return;
     const titulo = (document.querySelector('.cabecera-pagina h1')?.textContent || document.title.split(' · ')[0]).trim();
     if (!titulo) return;
     const icono = /^\/hermanos\/\d+$/.test(ruta)
@@ -458,6 +458,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (boton?.dataset.titulo && titulo) {
                 titulo.textContent = boton.dataset.titulo;
             }
+            if (!boton || !formulario) return;
+            Object.entries(boton.dataset).filter(([clave]) => clave.startsWith('campo')).forEach(([clave, valor]) => {
+                const nombre = clave.slice(5).replace(/^./, (letra) => letra.toLowerCase());
+                const campos = [...formulario.querySelectorAll(`[name="${nombre}"]`)];
+                campos.forEach((campo) => {
+                    if (campo.type === 'checkbox') {
+                        campo.checked = valor === '1';
+                    } else if (campo.type !== 'hidden' || campos.length === 1) {
+                        campo.value = valor;
+                    }
+                });
+            });
         });
     });
 
@@ -539,37 +551,184 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('form[data-formulario-movimiento]').forEach(inicializarFormularioMovimiento);
     document.querySelectorAll('[data-zona-subida]').forEach(inicializarZonaSubida);
 
-    document.querySelectorAll('[data-buscar-hermano]').forEach((entrada) => {
-        const destino = document.querySelector(entrada.dataset.buscarHermano);
-        const lista = document.querySelector(entrada.dataset.lista);
-        let temporizador;
+    const normalizar = (texto) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+    document.querySelectorAll('[data-filtrar-lista]').forEach((entrada) => {
+        const lista = document.querySelector(entrada.dataset.filtrarLista);
+        if (!lista) return;
+        const elementos = [...lista.querySelectorAll('[data-texto]')];
+        const vacio = lista.querySelector('[data-sin-resultados]');
+        const filtrar = () => {
+            const palabras = normalizar(entrada.value).split(/\s+/).filter(Boolean);
+            let visibles = 0;
+            elementos.forEach((el) => {
+                const coincide = palabras.every((p) => el.dataset.texto.includes(p));
+                el.classList.toggle('d-none', !coincide);
+                if (coincide) visibles++;
+            });
+            if (vacio) vacio.hidden = visibles > 0;
+        };
+        entrada.addEventListener('input', filtrar);
+        entrada.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            const primero = elementos.find((el) => !el.classList.contains('d-none'));
+            primero?.querySelector('input[type="radio"]')?.click();
+        });
+
+        const modal = entrada.closest('.modal');
+        modal?.addEventListener('show.bs.modal', () => {
+            entrada.value = '';
+            filtrar();
+            modal.querySelector('form')?.reset();
+            lista.scrollTop = 0;
+        });
+        modal?.addEventListener('shown.bs.modal', () => entrada.focus());
+    });
+
+    document.querySelectorAll('[data-excluye-radio]').forEach((entrada) => {
+        const radios = () => [...(entrada.form?.querySelectorAll(`input[type="radio"][name="${entrada.dataset.excluyeRadio}"]`) ?? [])];
         entrada.addEventListener('input', () => {
-            clearTimeout(temporizador);
-            if (destino) destino.value = '';
+            if (entrada.value.trim() !== '') radios().forEach((r) => { r.checked = false; });
+        });
+        radios().forEach((r) => r.addEventListener('change', () => { entrada.value = ''; }));
+    });
+
+    document.querySelectorAll('[data-formato]').forEach((boton) => {
+        boton.addEventListener('click', () => {
+            const area = document.querySelector(boton.dataset.editor);
+            if (!(area instanceof HTMLTextAreaElement)) return;
+            const { selectionStart: inicio, selectionEnd: fin, value } = area;
+            const seleccion = value.slice(inicio, fin);
+            const inicioLinea = value.lastIndexOf('\n', inicio - 1) + 1;
+            let nuevo;
+            let cursor;
+            switch (boton.dataset.formato) {
+                case 'negrita':
+                case 'cursiva': {
+                    const marca = boton.dataset.formato === 'negrita' ? '**' : '*';
+                    const texto = seleccion || (boton.dataset.formato === 'negrita' ? 'texto en negrita' : 'texto en cursiva');
+                    nuevo = value.slice(0, inicio) + marca + texto + marca + value.slice(fin);
+                    cursor = [inicio + marca.length, inicio + marca.length + texto.length];
+                    break;
+                }
+                case 'enlace': {
+                    const url = window.prompt('Dirección del enlace (https://…)', 'https://');
+                    if (!url || !/^https?:\/\/\S+$/i.test(url)) return;
+                    const texto = seleccion || 'texto del enlace';
+                    nuevo = `${value.slice(0, inicio)}[${texto}](${url})${value.slice(fin)}`;
+                    cursor = [inicio + 1, inicio + 1 + texto.length];
+                    break;
+                }
+                case 'titulo':
+                case 'lista': {
+                    const prefijo = boton.dataset.formato === 'titulo' ? '## ' : '- ';
+                    const bloque = value.slice(inicioLinea, fin);
+                    const lineas = bloque.split('\n').map((linea) => (linea.startsWith(prefijo) ? linea : prefijo + linea));
+                    const resultado = lineas.join('\n');
+                    nuevo = value.slice(0, inicioLinea) + resultado + value.slice(fin);
+                    cursor = [inicioLinea + resultado.length, inicioLinea + resultado.length];
+                    break;
+                }
+                default:
+                    return;
+            }
+            area.value = nuevo;
+            area.focus();
+            area.setSelectionRange(...cursor);
+        });
+    });
+
+    document.querySelectorAll('[data-selector-hermano]').forEach((caja) => {
+        const oculto = caja.querySelector('[data-numero-hermano]');
+        const entrada = caja.querySelector('[data-texto-hermano]');
+        const lista = caja.querySelector('.resultados-hermano');
+        let resultados = [];
+        let activo = -1;
+        let temporizador;
+        let peticion = 0;
+
+        const cerrar = () => {
+            lista.hidden = true;
+            entrada.setAttribute('aria-expanded', 'false');
+        };
+        const elegir = (hermano) => {
+            oculto.value = caja.dataset.valor === 'id' ? hermano.id : hermano.numero;
+            entrada.value = hermano.texto;
+            entrada.setCustomValidity('');
+            cerrar();
+            if (caja.hasAttribute('data-enviar-al-elegir')) entrada.form?.requestSubmit();
+        };
+        const pintar = () => {
+            lista.innerHTML = '';
+            if (resultados.length === 0) {
+                const vacio = document.createElement('div');
+                vacio.className = 'list-group-item small text-muted';
+                vacio.textContent = 'Ningún hermano activo coincide.';
+                lista.appendChild(vacio);
+            }
+            resultados.forEach((hermano, i) => {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = `list-group-item list-group-item-action${i === activo ? ' active' : ''}`;
+                boton.setAttribute('role', 'option');
+                boton.textContent = hermano.texto;
+                boton.addEventListener('mousedown', (evento) => {
+                    evento.preventDefault();
+                    elegir(hermano);
+                });
+                lista.appendChild(boton);
+            });
+            lista.hidden = false;
+            entrada.setAttribute('aria-expanded', 'true');
+            lista.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+        };
+        const buscar = async () => {
             const texto = entrada.value.trim();
-            if (texto.length < 2) {
-                lista.innerHTML = '';
+            if (texto === '') {
+                resultados = [];
+                cerrar();
                 return;
             }
-            temporizador = setTimeout(async () => {
-                const respuesta = await fetch(`${entrada.dataset.url}?q=${encodeURIComponent(texto)}`, {
-                    headers: { Accept: 'application/json' },
-                });
-                const hermanos = await respuesta.json();
-                lista.innerHTML = '';
-                hermanos.forEach((h) => {
-                    const boton = document.createElement('button');
-                    boton.type = 'button';
-                    boton.className = 'list-group-item list-group-item-action';
-                    boton.textContent = h.texto;
-                    boton.addEventListener('click', () => {
-                        entrada.value = h.texto;
-                        if (destino) destino.value = h.id;
-                        lista.innerHTML = '';
-                    });
-                    lista.appendChild(boton);
-                });
-            }, 250);
+            const id = ++peticion;
+            const respuesta = await fetch(`${caja.dataset.url}?q=${encodeURIComponent(texto)}`, { headers: { Accept: 'application/json' } });
+            if (id !== peticion || !respuesta.ok) return;
+            resultados = await respuesta.json();
+            activo = resultados.length > 0 ? 0 : -1;
+            pintar();
+        };
+
+        entrada.addEventListener('input', () => {
+            const texto = entrada.value.trim();
+            oculto.value = caja.dataset.valor !== 'id' && /^\d+$/.test(texto) ? texto : '';
+            entrada.setCustomValidity('');
+            clearTimeout(temporizador);
+            temporizador = setTimeout(buscar, 200);
         });
+        entrada.addEventListener('keydown', (evento) => {
+            if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+                if (lista.hidden || resultados.length === 0) return;
+                evento.preventDefault();
+                activo = (activo + (evento.key === 'ArrowDown' ? 1 : -1) + resultados.length) % resultados.length;
+                pintar();
+            } else if (evento.key === 'Enter' && !lista.hidden && resultados[activo]) {
+                evento.preventDefault();
+                elegir(resultados[activo]);
+            } else if (evento.key === 'Escape') {
+                cerrar();
+            }
+        });
+        entrada.addEventListener('focus', () => {
+            if (entrada.value.trim() !== '' && oculto.value === '') buscar();
+        });
+        entrada.addEventListener('blur', () => setTimeout(cerrar, 150));
+        entrada.form?.addEventListener('submit', (evento) => {
+            if (entrada.value.trim() !== '' && oculto.value === '') {
+                evento.preventDefault();
+                evento.stopImmediatePropagation();
+                entrada.setCustomValidity('Elige un hermano de la lista (o borra el texto).');
+                entrada.reportValidity();
+            }
+        }, true);
     });
 });

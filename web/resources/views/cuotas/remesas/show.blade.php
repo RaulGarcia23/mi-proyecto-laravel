@@ -14,6 +14,11 @@
                 @method('delete')
                 <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
+        @else
+            <form method="post" action="{{ route('cuotas.remesas.deshacer', $remesa->id) }}" data-confirmar="¿Deshacer el cobro? Los recibos cobrados con esta remesa volverán a «pendiente»{{ $remesa->movimiento_id ? ' y se borrará el ingreso de tesorería' : '' }}.">
+                @csrf
+                <button class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i> Deshacer cobro</button>
+            </form>
         @endunless
     @endcan
 @endsection

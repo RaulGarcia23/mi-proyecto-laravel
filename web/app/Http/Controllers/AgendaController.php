@@ -33,6 +33,7 @@ class AgendaController extends Controller
 
         return view('agenda.formulario', ['evento' => new Evento([
             'tipo' => 'culto',
+            'publico' => true,
             'inicio' => is_string($fecha) && strtotime($fecha) !== false ? Carbon::parse($fecha)->setTime(20, 0) : now()->addDay()->setTime(20, 0),
         ])]);
     }
@@ -95,6 +96,7 @@ class AgendaController extends Controller
             'todo_el_dia' => ['nullable', 'boolean'],
             'lugar' => ['nullable', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string', 'max:2000'],
+            'publico' => ['nullable', 'boolean'],
         ], [], ['hora_inicio' => 'hora de inicio', 'fecha_fin' => 'fecha de fin', 'hora_fin' => 'hora de fin']);
     }
 }

@@ -11,6 +11,7 @@ use App\Services\CuotaService;
 use App\Services\ExportadorService;
 use App\Services\ImpagoService;
 use App\Services\SelectoresService;
+use App\Support\Moneda;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -99,6 +100,17 @@ class CobroController extends Controller
         $recibo = $this->cobros->aPendiente($this->cobros->obtener($id));
 
         return back()->with('ok', "Recibo {$recibo->numero} vuelve a estar pendiente.");
+    }
+
+    public function importe(Request $request, int $id): RedirectResponse
+    {
+        $datos = $request->validate([
+            'importe' => ['required', 'numeric', 'between:0,9999'],
+            'observaciones' => ['nullable', 'string', 'max:255'],
+        ]);
+        $recibo = $this->cobros->cambiarImporte($this->cobros->obtener($id), (float) $datos['importe'], $datos['observaciones'] ?? null);
+
+        return back()->with('ok', "Recibo {$recibo->numero}: nuevo importe ".Moneda::formatear($recibo->importe).'.');
     }
 
     public function formaPago(Request $request, int $id): RedirectResponse

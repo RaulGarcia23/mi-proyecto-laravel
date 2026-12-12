@@ -48,7 +48,7 @@ class PresupuestoTest extends TestCase
         $this->assertSame([100.0, 150.0, 50.0, 150.0], [$fila['previsto'], $fila['real'], $fila['desviacion'], $fila['porcentaje']]);
 
         $this->get('/tesoreria/presupuesto')->assertOk()->assertSee('150 %');
-        $this->get('/')->assertOk()->assertSee('1 partida de gasto supera lo previsto');
+        $this->get('/gestion')->assertOk()->assertSee('1 partida de gasto supera lo previsto');
         $this->get('/tesoreria/presupuesto/exportar')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/tesoreria/presupuesto/exportar?formato=xlsx')->assertOk();
 

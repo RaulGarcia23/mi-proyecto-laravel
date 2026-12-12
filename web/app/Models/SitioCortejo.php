@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $precio
  * @property int|null $plazas
  * @property bool $requiere_paso
+ * @property bool $solicitable
  * @property float $orden
  */
 #[Table('sitios_cortejo')]
-#[Fillable(['nombre', 'precio', 'plazas', 'requiere_paso', 'orden'])]
+#[Fillable(['nombre', 'precio', 'plazas', 'requiere_paso', 'solicitable', 'orden'])]
 class SitioCortejo extends Model
 {
     protected function casts(): array
@@ -25,6 +26,7 @@ class SitioCortejo extends Model
             'precio' => 'decimal:2',
             'plazas' => 'integer',
             'requiere_paso' => 'boolean',
+            'solicitable' => 'boolean',
             'orden' => 'float',
         ];
     }
@@ -33,5 +35,11 @@ class SitioCortejo extends Model
     public function papeletas(): HasMany
     {
         return $this->hasMany(Papeleta::class);
+    }
+
+    /** @return HasMany<SolicitudPapeleta, $this> */
+    public function solicitudes(): HasMany
+    {
+        return $this->hasMany(SolicitudPapeleta::class);
     }
 }

@@ -57,7 +57,7 @@ class PapeletasYCostalerosTest extends TestCase
         $this->assertSame([2, $dos->id, '2.00', null, true, now()->toDateString()], [$p2->numero, $p2->hermano_id, $p2->importe, $p2->trono_id, $p2->pagada, $p2->fecha_pago?->toDateString()]);
 
         $this->get('/papeletas?pagada=0')->assertOk()->assertSee($uno->nombre_listado)->assertDontSee($dos->nombre_listado);
-        $this->get('/')->assertOk()->assertSee('1 papeleta de sitio sin pagar');
+        $this->get('/gestion')->assertOk()->assertSee('1 papeleta de sitio sin pagar');
 
         $this->post('/papeletas/pagar', $base + ['ids' => [$p1->id, $p2->id]])->assertSessionHas('ok', '1 papeleta marcada como pagada.');
         $this->assertTrue($p1->fresh()?->pagada);

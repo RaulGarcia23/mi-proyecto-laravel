@@ -10,8 +10,13 @@ use App\Services\ActaService;
 use App\Services\AnioCofradeService;
 use App\Services\ExportadorService;
 use App\Services\HermanoService;
+use App\Services\PortalService;
+use App\Services\ProteccionDatosService;
 use App\Services\SelectoresService;
+use App\Services\SolicitudAltaService;
+use App\Services\SolicitudBajaService;
 use App\Services\TunicaService;
+use App\Services\UsuarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,38 +53,50 @@ class HermanoController extends Controller
         return response()->json($resultado);
     }
 
-    public function create(AnioCofradeService $anios): View
+    public function create(Request $request, AnioCofradeService $anios, SolicitudAltaService $altas): View
     {
+        $solicitud = $request->filled('solicitud') ? $altas->pendiente($request->integer('solicitud')) : null;
+
         $hermano = new Hermano([
             'sexo' => 'H',
             'provincia' => 'Jaén',
             'anio_alta_id' => $anios->actual()->id,
             'fecha_alta' => Carbon::today(),
-        ]);
+        ] + ($solicitud ? $altas->datosParaHermano($solicitud) : []));
 
         return view('hermanos.formulario', [
             'hermano' => $hermano,
+            'solicitudAlta' => $solicitud,
             'siguienteNumero' => $this->hermanos->siguienteNumero(),
             'cabezasFamilia' => $this->hermanos->cabezasDeFamilia(),
         ] + $this->selectores->paraHermano());
     }
 
-    public function store(HermanoRequest $request): RedirectResponse
+    public function store(HermanoRequest $request, SolicitudAltaService $altas): RedirectResponse
     {
         $hermano = $this->hermanos->crear($request->validated());
+        if ($request->filled('solicitud_alta_id')) {
+            $altas->marcarAlta($request->integer('solicitud_alta_id'), $hermano);
+        }
 
         return redirect()->route('hermanos.show', $hermano->id)->with('ok', "Hermano nº {$hermano->numero} dado de alta.");
     }
 
-    public function show(int $id, TunicaService $tunicas): View
+    public function show(Request $request, int $id, TunicaService $tunicas, PortalService $portal, UsuarioService $usuarios, SolicitudBajaService $bajas): View
     {
         $hermano = $this->hermanos->obtenerFicha($id);
+        $cuenta = $portal->cuentaDe($hermano);
+        $usuario = $request->user()?->can('usuarios.gestionar') ? $usuarios->deHermano($hermano) : null;
 
         return view('hermanos.show', [
             'hermano' => $hermano,
             'historial' => $this->hermanos->historial($hermano),
             'causasBaja' => $this->selectores->causasBaja(),
             'tunicas' => $tunicas->deHermano($hermano->id),
+            'cuentaPortal' => $cuenta,
+            'accesosPortal' => $cuenta ? $portal->actividad($cuenta) : collect(),
+            'rolGestion' => $usuarios->rolDe($usuario),
+            'solicitudBaja' => $bajas->pendienteDe($hermano),
         ]);
     }
 
@@ -140,15 +157,25 @@ class HermanoController extends Controller
         return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Datos actualizados.');
     }
 
-    public function baja(BajaHermanoRequest $request, int $id): RedirectResponse
+    public function baja(BajaHermanoRequest $request, int $id, SolicitudBajaService $bajas, UsuarioService $usuarios): RedirectResponse
     {
+        $hermano = $this->hermanos->obtener($id);
+        $acceso = $usuarios->deHermano($hermano);
+        if ($acceso !== null) {
+            $usuarios->comprobarEliminable($acceso, $request->user());
+        }
+
         $hermano = $this->hermanos->darDeBaja(
-            $this->hermanos->obtener($id),
+            $hermano,
             Carbon::parse($request->validated('fecha_baja')),
             (int) $request->validated('causa_baja_id'),
         );
+        $bajas->tramitarPendienteDe($hermano);
+        if ($acceso !== null) {
+            $usuarios->eliminar($acceso, $request->user());
+        }
 
-        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano dado de baja.');
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano dado de baja.'.($acceso !== null ? ' También se le ha quitado el acceso a la gestión.' : ''));
     }
 
     public function reactivar(int $id): RedirectResponse
@@ -156,5 +183,14 @@ class HermanoController extends Controller
         $hermano = $this->hermanos->reactivar($this->hermanos->obtener($id));
 
         return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano reactivado.');
+    }
+
+    public function destroy(int $id, ProteccionDatosService $proteccion): RedirectResponse
+    {
+        $hermano = $this->hermanos->obtener($id);
+        $numero = $hermano->numero;
+        $proteccion->eliminarFicha($hermano);
+
+        return redirect()->route('hermanos.index')->with('ok', "Ficha nº {$numero} eliminada.");
     }
 }

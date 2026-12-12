@@ -151,6 +151,34 @@ class RemesaService
         });
     }
 
+    public function deshacerCobro(Remesa $remesa): int
+    {
+        if (! $remesa->cobrada()) {
+            throw new ReglaNegocioException('La remesa no está marcada como cobrada.');
+        }
+
+        return DB::transaction(function () use ($remesa) {
+            $recibos = $this->recibos->deRemesa($remesa)
+                ->filter(fn (ReciboCuota $r) => $r->estado === 'cobrado' && $r->fecha_cobro?->isSameDay($remesa->fecha_cobro));
+            foreach ($recibos as $recibo) {
+                $this->recibos->actualizar($recibo, ['estado' => 'pendiente', 'fecha_cobro' => null]);
+            }
+
+            if ($remesa->movimiento_id !== null) {
+                $movimiento = $remesa->movimiento;
+                $this->remesas->actualizar($remesa, ['movimiento_id' => null]);
+                if ($movimiento !== null) {
+                    $this->tesoreria->eliminar($movimiento);
+                }
+            }
+
+            $this->remesas->actualizar($remesa, ['estado' => 'generada']);
+            activity('cuotas')->performedOn($remesa)->log('Cobro de la remesa deshecho');
+
+            return $recibos->count();
+        });
+    }
+
     public function eliminar(Remesa $remesa): void
     {
         if ($remesa->cobrada()) {

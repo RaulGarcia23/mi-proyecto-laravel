@@ -47,7 +47,7 @@ class Talonario extends Model
     {
         return LogOptions::defaults()
             ->useLogName('loteria')
-            ->logOnly(['hermano_id', 'responsable', 'devueltas', 'liquidado', 'fecha_liquidacion'])
+            ->logOnly(['numero', 'participaciones', 'hermano_id', 'responsable', 'devueltas', 'liquidado', 'fecha_liquidacion'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }

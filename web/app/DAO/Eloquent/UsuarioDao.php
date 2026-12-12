@@ -24,7 +24,7 @@ class UsuarioDao extends EloquentDao implements UsuarioDaoInterface
 
     public function paginar(int $porPagina): LengthAwarePaginator
     {
-        return $this->consulta()->with('roles')->orderBy('name')->paginate($porPagina);
+        return $this->consulta()->with(['roles', 'hermano'])->orderBy('name')->paginate($porPagina);
     }
 
     public function asignarRol(User $usuario, string $rol): void
@@ -54,5 +54,10 @@ class UsuarioDao extends EloquentDao implements UsuarioDaoInterface
     public function contarConRol(string $rol): int
     {
         return $this->consulta()->role($rol)->count();
+    }
+
+    public function porHermano(int $hermanoId): ?User
+    {
+        return $this->consulta()->with('roles')->where('hermano_id', $hermanoId)->first();
     }
 }

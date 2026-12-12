@@ -17,6 +17,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $sitio_cortejo_id
  * @property int|null $trono_id
  * @property int|null $tramo
+ * @property int|null $orden
  * @property int $numero
  * @property string $importe
  * @property bool $pagada
@@ -28,7 +29,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Trono|null $trono
  */
 #[Table('papeletas')]
-#[Fillable(['estacion_id', 'hermano_id', 'sitio_cortejo_id', 'trono_id', 'tramo', 'numero', 'importe', 'pagada', 'fecha_pago', 'observaciones'])]
+#[Fillable(['estacion_id', 'hermano_id', 'sitio_cortejo_id', 'trono_id', 'tramo', 'orden', 'numero', 'importe', 'pagada', 'fecha_pago', 'observaciones'])]
 class Papeleta extends Model
 {
     use LogsActivity;
@@ -38,6 +39,7 @@ class Papeleta extends Model
         return [
             'numero' => 'integer',
             'tramo' => 'integer',
+            'orden' => 'integer',
             'importe' => 'decimal:2',
             'pagada' => 'boolean',
             'fecha_pago' => 'date',
@@ -48,7 +50,7 @@ class Papeleta extends Model
     {
         return LogOptions::defaults()
             ->useLogName('papeletas')
-            ->logOnly(['sitio_cortejo_id', 'trono_id', 'tramo', 'importe', 'pagada', 'fecha_pago'])
+            ->logOnly(['numero', 'sitio_cortejo_id', 'trono_id', 'tramo', 'orden', 'importe', 'pagada', 'fecha_pago'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }

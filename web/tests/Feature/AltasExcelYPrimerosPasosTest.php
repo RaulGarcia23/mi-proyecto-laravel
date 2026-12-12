@@ -64,15 +64,15 @@ class AltasExcelYPrimerosPasosTest extends TestCase
         $this->anioActualConImporte();
         $this->entrarComo('admin');
 
-        $this->get('/')->assertOk()->assertSee('Primeros pasos')->assertSee('Cuenta del banco con IBAN')->assertDontSee('Cuota de ');
+        $this->get('/gestion')->assertOk()->assertSee('Primeros pasos')->assertSee('Cuenta del banco con IBAN')->assertDontSee('Cuota de ');
 
         Cuenta::query()->create(['nombre' => 'Banco', 'tipo' => 'banco', 'iban' => 'ES7921000813610123456789', 'saldo_inicial' => 0]);
         CategoriaMovimiento::query()->create(['nombre' => 'Cuotas', 'tipo' => 'ingreso']);
         AvisoService::invalidar();
-        $this->get('/')->assertOk()->assertDontSee('Cuenta del banco con IBAN')->assertSee('Categorías de ingresos y gastos');
+        $this->get('/gestion')->assertOk()->assertDontSee('Cuenta del banco con IBAN')->assertSee('Categorías de ingresos y gastos');
 
         $this->entrarComo('secretaria');
-        $this->get('/')->assertOk()->assertDontSee('Primeros pasos');
+        $this->get('/gestion')->assertOk()->assertDontSee('Primeros pasos');
         $this->post('/primeros-pasos/omitir', ['clave' => 'datos'])->assertForbidden();
     }
 
@@ -81,17 +81,17 @@ class AltasExcelYPrimerosPasosTest extends TestCase
         $this->anioActualConImporte();
         $this->entrarComo('admin');
 
-        $this->get('/')->assertOk()->assertSee('Datos de la hermandad')->assertSee('No hace falta');
+        $this->get('/gestion')->assertOk()->assertSee('Datos de la hermandad')->assertSee('No hace falta');
         $this->post('/primeros-pasos/omitir', ['clave' => 'inventado'])->assertSessionHasErrors('clave');
         $this->post('/primeros-pasos/omitir', ['clave' => 'datos'])->assertSessionHas('ok', 'Paso marcado como «no hace falta».');
-        $this->get('/')->assertOk()->assertDontSee('Datos de la hermandad')->assertSee('1 no hacen falta')->assertSee('Cuenta del banco con IBAN');
+        $this->get('/gestion')->assertOk()->assertDontSee('Datos de la hermandad')->assertSee('1 no hacen falta')->assertSee('Cuenta del banco con IBAN');
 
         $this->post('/primeros-pasos/omitir', ['clave' => 'todos'])->assertSessionHas('ok');
-        $this->get('/')->assertOk()->assertDontSee('Ocultar todos')->assertDontSee('Cuenta del banco con IBAN');
+        $this->get('/gestion')->assertOk()->assertDontSee('Ocultar todos')->assertDontSee('Cuenta del banco con IBAN');
         $this->get('/ajustes')->assertOk()->assertSee('Volver a mostrarlos en el Inicio');
 
         $this->post('/primeros-pasos/restaurar')->assertSessionHas('ok');
-        $this->get('/')->assertOk()->assertSee('Datos de la hermandad');
+        $this->get('/gestion')->assertOk()->assertSee('Datos de la hermandad');
         $this->get('/ajustes')->assertOk()->assertDontSee('Volver a mostrarlos en el Inicio');
     }
 
@@ -99,15 +99,15 @@ class AltasExcelYPrimerosPasosTest extends TestCase
     {
         $anio = $this->anioActualConImporte();
         $this->entrarComo('admin');
-        $this->get('/')->assertOk()->assertDontSee('cumple la mayoría de edad');
+        $this->get('/gestion')->assertOk()->assertDontSee('cumple la mayoría de edad');
 
         Hermano::factory()->create(['numero' => 1, 'fecha_nacimiento' => $anio->fechaInicio()->subYears(18)->toDateString(), 'anio_alta_id' => $anio->id]);
-        $this->get('/')->assertOk()->assertDontSee('cumple la mayoría de edad');
+        $this->get('/gestion')->assertOk()->assertDontSee('cumple la mayoría de edad');
 
         $this->post('/logout');
         $this->entrarComo('admin');
         $this->put('/perfil/password', [])->assertSessionHasErrors();
-        $this->get('/')->assertOk()->assertSee('1 hermano cumple la mayoría de edad');
+        $this->get('/gestion')->assertOk()->assertSee('1 hermano cumple la mayoría de edad');
     }
 
     /** @param list<list<mixed>> $filas */

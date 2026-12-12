@@ -124,6 +124,29 @@ class TunicaController extends Controller
         return back()->with('ok', 'Fianza devuelta.');
     }
 
+    public function actualizarPrestamo(Request $request, int $prestamoId): RedirectResponse
+    {
+        $request->merge(['fianza_devuelta' => $request->boolean('fianza_devuelta')]);
+        $datos = $request->validate([
+            'fecha_entrega' => ['required', 'date', 'before_or_equal:today'],
+            'fecha_devolucion' => ['nullable', 'date', 'before_or_equal:today'],
+            'fianza' => ['nullable', 'numeric', 'between:0,9999'],
+            'fianza_devuelta' => ['boolean'],
+            'observaciones' => ['nullable', 'string', 'max:500'],
+        ], [], ['fecha_entrega' => 'fecha de entrega', 'fecha_devolucion' => 'fecha de devolución']);
+
+        $this->tunicas->corregirPrestamo($this->tunicas->prestamo($prestamoId), $datos);
+
+        return back()->with('ok', 'Préstamo corregido.');
+    }
+
+    public function eliminarPrestamo(int $prestamoId): RedirectResponse
+    {
+        $this->tunicas->eliminarPrestamo($this->tunicas->prestamo($prestamoId));
+
+        return back()->with('ok', 'Préstamo eliminado.');
+    }
+
     public function prestadas(Request $request, ExportadorService $exportador): Response
     {
         $prestamos = $this->tunicas->prestadas();

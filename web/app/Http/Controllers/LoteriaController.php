@@ -39,7 +39,7 @@ class LoteriaController extends Controller
         return redirect()->route('loteria.show', $sorteo->id)->with('ok', 'Sorteo creado. Ahora genera los talonarios.');
     }
 
-    public function show(int $id, SelectoresService $selectores): View
+    public function show(Request $request, int $id, SelectoresService $selectores): View
     {
         $sorteo = $this->loteria->obtener($id);
 
@@ -47,6 +47,8 @@ class LoteriaController extends Controller
             'sorteo' => $sorteo,
             'resumen' => $this->loteria->resumen($sorteo),
             'cuentas' => $selectores->cuentas(),
+            'siguiente' => $this->loteria->siguienteTalonario($sorteo),
+            'hermanos' => $request->user()?->can('loteria.editar') ? $this->loteria->hermanosParaEntregar() : collect(),
         ]);
     }
 
@@ -57,9 +59,19 @@ class LoteriaController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $sorteo = $this->loteria->actualizar($this->loteria->obtener($id), $this->validar($request));
+        $total = $request->validate(['talonarios' => ['nullable', 'integer', 'between:0,1000']], [], ['talonarios' => 'número de talonarios'])['talonarios'] ?? null;
+        $datos = $this->validar($request);
+        $sorteo = $this->loteria->obtener($id);
+        $diferencia = $total === null ? 0 : $this->loteria->ajustarCantidad($sorteo, (int) $total);
+        $sorteo = $this->loteria->actualizar($sorteo, $datos);
 
-        return redirect()->route('loteria.show', $sorteo->id)->with('ok', 'Sorteo actualizado.');
+        $mensaje = match (true) {
+            $diferencia > 0 => "Sorteo actualizado. Añadidos {$diferencia} talonarios.",
+            $diferencia < 0 => 'Sorteo actualizado. Quitados '.abs($diferencia).' talonarios.',
+            default => 'Sorteo actualizado.',
+        };
+
+        return redirect()->route('loteria.show', $sorteo->id)->with('ok', $mensaje);
     }
 
     public function destroy(int $id): RedirectResponse
@@ -74,19 +86,57 @@ class LoteriaController extends Controller
         $datos = $request->validate([
             'cantidad' => ['required', 'integer', 'between:1,500'],
             'participaciones' => ['required', 'integer', 'between:1,500'],
-        ]);
-        $total = $this->loteria->generarTalonarios($this->loteria->obtener($id), (int) $datos['cantidad'], (int) $datos['participaciones']);
+            'desde' => ['nullable', 'integer', 'between:1,999999'],
+        ], [], ['desde' => 'primer número']);
+        $desde = isset($datos['desde']) ? (int) $datos['desde'] : null;
+        $total = $this->loteria->generarTalonarios($this->loteria->obtener($id), (int) $datos['cantidad'], (int) $datos['participaciones'], $desde);
 
         return back()->with('ok', "Creados {$total} talonarios.");
+    }
+
+    public function actualizarTalonario(Request $request, int $talonarioId): RedirectResponse
+    {
+        $datos = $request->validate([
+            'numero' => ['required', 'integer', 'between:1,999999'],
+            'participaciones' => ['required', 'integer', 'between:1,500'],
+        ], [], ['numero' => 'número del talonario']);
+        $talonario = $this->loteria->cambiarTalonario($this->loteria->talonario($talonarioId), (int) $datos['numero'], (int) $datos['participaciones']);
+
+        return back()->with('ok', "Talonario nº {$talonario->numero} guardado.");
+    }
+
+    public function eliminarTalonario(int $talonarioId): RedirectResponse
+    {
+        $talonario = $this->loteria->talonario($talonarioId);
+        $this->loteria->eliminarTalonario($talonario);
+
+        return back()->with('ok', "Talonario nº {$talonario->numero} eliminado.");
+    }
+
+    public function eliminarTalonarios(Request $request, int $id): RedirectResponse
+    {
+        $datos = $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']], ['ids.required' => 'Marca al menos un talonario.']);
+        $total = $this->loteria->eliminarTalonarios($this->loteria->obtener($id), array_values(array_map('intval', $datos['ids'])));
+
+        return back()->with('ok', $total === 1 ? '1 talonario eliminado.' : "{$total} talonarios eliminados.");
+    }
+
+    public function renumerar(Request $request, int $id): RedirectResponse
+    {
+        $desde = (int) $request->validate(['desde' => ['required', 'integer', 'between:1,999999']], [], ['desde' => 'primer número'])['desde'];
+        $total = $this->loteria->renumerar($this->loteria->obtener($id), $desde);
+
+        return back()->with('ok', "Renumerados {$total} talonarios empezando en el {$desde}.");
     }
 
     public function entregar(Request $request, int $talonarioId): RedirectResponse
     {
         $datos = $request->validate([
+            'hermano_id' => ['nullable', 'integer', 'exists:hermanos,id'],
             'numero_hermano' => ['nullable', 'integer', 'min:1'],
             'responsable' => ['nullable', 'string', 'max:150'],
             'fecha_entrega' => ['nullable', 'date'],
-        ], [], ['numero_hermano' => 'nº de hermano']);
+        ], [], ['numero_hermano' => 'nº de hermano', 'hermano_id' => 'hermano']);
         $talonario = $this->loteria->entregar($this->loteria->talonario($talonarioId), $datos);
 
         return back()->with('ok', "Talonario {$talonario->numero} entregado.");
@@ -102,6 +152,13 @@ class LoteriaController extends Controller
         $talonario = $this->loteria->liquidar($this->loteria->talonario($talonarioId), (int) $datos['devueltas'], (float) $datos['liquidado'], Carbon::parse($datos['fecha_liquidacion']));
 
         return back()->with('ok', "Talonario {$talonario->numero} liquidado.");
+    }
+
+    public function deshacerLiquidacion(int $talonarioId): RedirectResponse
+    {
+        $talonario = $this->loteria->deshacerLiquidacion($this->loteria->talonario($talonarioId));
+
+        return back()->with('ok', "Talonario {$talonario->numero}: liquidación deshecha.");
     }
 
     public function anular(int $talonarioId): RedirectResponse

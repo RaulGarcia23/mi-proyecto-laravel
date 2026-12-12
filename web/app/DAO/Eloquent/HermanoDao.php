@@ -145,6 +145,16 @@ class HermanoDao extends EloquentDao implements HermanoDaoInterface
             ->get();
     }
 
+    public function activosPorEmail(string $email): Collection
+    {
+        return $this->consulta()
+            ->whereRaw('LOWER(TRIM(email)) = ?', [mb_strtolower(trim($email))])
+            ->where('baja', false)
+            ->whereNull('anonimizado_en')
+            ->orderBy('numero')
+            ->get();
+    }
+
     public function anonimizar(Hermano $hermano): void
     {
         $hermano->forceFill([

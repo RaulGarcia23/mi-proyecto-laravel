@@ -147,6 +147,6 @@ class BusquedaYExportacionTest extends TestCase
         $this->get('/login')->assertSee('img/escudo.jpg', false)->assertSee("localStorage.getItem('tema')", false);
 
         $this->entrarComo('admin');
-        $this->get('/')->assertSee('data-alternar-tema', false)->assertSee('modal-busqueda', false);
+        $this->get('/gestion')->assertSee('data-alternar-tema', false)->assertSee('modal-busqueda', false);
     }
 }

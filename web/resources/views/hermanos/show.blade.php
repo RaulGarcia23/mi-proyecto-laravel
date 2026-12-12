@@ -29,10 +29,24 @@
         @else
             <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-baja"><i class="bi bi-person-x me-1"></i> Dar de baja</button>
         @endif
+        <form method="post" action="{{ route('hermanos.destroy', $hermano->id) }}" data-confirmar="¿Eliminar por completo la ficha nº {{ $hermano->numero }}? Solo es posible si se creó por error y no tiene recibos, papeletas ni nada asociado. No se puede deshacer.">
+            @csrf
+            @method('delete')
+            <button class="btn btn-outline-danger" data-bs-toggle="tooltip" title="Eliminar la ficha (solo si se creó por error)"><i class="bi bi-trash"></i></button>
+        </form>
     @endcan
 @endsection
 
 @section('contenido')
+    @if ($solicitudBaja && ! $hermano->baja)
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+            <i class="bi bi-door-open"></i>
+            <div class="me-auto">Ha solicitado la baja desde la zona de hermanos el <strong>{{ $solicitudBaja->created_at?->format('d/m/Y') }}</strong>{{ $solicitudBaja->motivo ? ': «'.$solicitudBaja->motivo.'»' : '.' }}</div>
+            @can('hermanos.editar')
+                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-baja">Dar de baja</button>
+            @endcan
+        </div>
+    @endif
     @if ($hermano->baja)
         <div class="alert alert-secondary d-flex align-items-center gap-2">
             <i class="bi bi-info-circle-fill"></i>
@@ -129,6 +143,47 @@
                     <div class="card-body" style="white-space: pre-line">{{ $hermano->observaciones }}</div>
                 </div>
             @endif
+            @if ($hermano->email)
+                <div class="card mb-3">
+                    <div class="card-header fw-semibold"><i class="bi bi-globe2 me-1"></i> Zona de hermanos</div>
+                    <div class="card-body small">
+                        @if ($cuentaPortal?->ultimo_acceso_en)
+                            <p class="mb-2">Último acceso: <strong>{{ $cuentaPortal->ultimo_acceso_en->format('d/m/Y H:i') }}</strong>{{ $cuentaPortal->password ? ' · tiene contraseña' : '' }}</p>
+                            <ul class="list-unstyled mb-0 text-muted">
+                                @foreach ($accesosPortal as $acceso)
+                                    <li>{{ $acceso->created_at?->format('d/m/Y H:i') }} · {{ $acceso->description }}</li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="text-muted mb-0">Todavía no ha entrado en la zona de hermanos con {{ $hermano->email }}.</p>
+                        @endif
+                    </div>
+                </div>
+            @endif
+            @can('usuarios.gestionar')
+                <div class="card mb-3" id="acceso-gestion">
+                    <div class="card-header fw-semibold"><i class="bi bi-shield-lock me-1"></i> Acceso a la gestión</div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('usuarios.hermano') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                            @csrf
+                            <input type="hidden" name="hermano_id" value="{{ $hermano->id }}">
+                            <label class="small text-muted" for="rol-gestion">Rol</label>
+                            <select class="form-select form-select-sm w-auto" id="rol-gestion" name="rol" @disabled($hermano->baja && ! $rolGestion)>
+                                <option value="">Sin acceso</option>
+                                @foreach (\App\Services\UsuarioService::ROLES as $clave => $nombre)
+                                    <option value="{{ $clave }}" @selected($rolGestion === $clave)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary">Guardar</button>
+                        </form>
+                        @if ($rolGestion && ! $hermano->email)
+                            <p class="small text-warning-emphasis mb-0 mt-2"><i class="bi bi-exclamation-triangle me-1"></i>No tiene correo en su ficha: para entrar tendrá que registrarse en la zona de hermanos o puedes añadirle el correo editando la ficha.</p>
+                        @elseif ($rolGestion)
+                            <p class="small text-muted mb-0 mt-2">Entra con {{ $hermano->email }} en la zona de hermanos y pulsa «Ir a la gestión».</p>
+                        @endif
+                    </div>
+                </div>
+            @endcan
             <div class="card">
                 <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i> Historial de cambios</div>
                 <ul class="list-group list-group-flush">

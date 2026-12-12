@@ -26,4 +26,14 @@ class EventoDao extends EloquentDao implements EventoDaoInterface
             ->orderBy('inicio')
             ->get();
     }
+
+    public function publicosDesde(Carbon $desde, int $limite): Collection
+    {
+        return $this->consulta()
+            ->where('publico', true)
+            ->where(fn (Builder $q) => $q->where('inicio', '>=', $desde)->orWhere('fin', '>=', $desde))
+            ->orderBy('inicio')
+            ->limit($limite)
+            ->get();
+    }
 }

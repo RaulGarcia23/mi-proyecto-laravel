@@ -18,7 +18,7 @@ class SitioCortejoDao extends EloquentCatalogoDao implements SitioCortejoDaoInte
 
     protected function relacionesDeUso(): array
     {
-        return ['papeletas'];
+        return ['papeletas', 'solicitudes'];
     }
 
     protected function ordenPorDefecto(Builder $consulta): void

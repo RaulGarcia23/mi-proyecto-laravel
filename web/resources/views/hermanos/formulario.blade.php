@@ -13,6 +13,13 @@
         @if ($editando)
             @method('put')
         @endif
+        @if (! $editando && ($solicitudAlta ?? null))
+            <input type="hidden" name="solicitud_alta_id" value="{{ $solicitudAlta->id }}">
+            <div class="alert alert-info d-flex align-items-center gap-2">
+                <i class="bi bi-globe2"></i>
+                <div>Datos tomados de la solicitud enviada por la web el {{ $solicitudAlta->created_at?->format('d/m/Y') }}. Revísalos, completa lo que falte (domiciliación, año de alta…) y guarda para darlo de alta.</div>
+            </div>
+        @endif
 
         <div class="row g-3">
             <div class="col-xl-8">

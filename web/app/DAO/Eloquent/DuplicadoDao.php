@@ -13,6 +13,7 @@ class DuplicadoDao implements DuplicadoDaoInterface
     private const TABLAS = [
         'recibos' => 'Recibos de cuota',
         'papeletas' => 'Papeletas de sitio',
+        'solicitudes_papeleta' => 'Solicitudes de papeleta',
         'reunion_asistentes' => 'Asistencias a reuniones',
         'junta_directiva' => 'Cargos en la junta',
         'talonarios' => 'Talonarios de lotería',
@@ -43,6 +44,16 @@ class DuplicadoDao implements DuplicadoDaoInterface
     public function descartar(int $idA, int $idB): void
     {
         DuplicadoDescartado::query()->firstOrCreate(['hermano_a_id' => min($idA, $idB), 'hermano_b_id' => max($idA, $idB)]);
+    }
+
+    public function descartes(): Collection
+    {
+        return DuplicadoDescartado::query()->with(['hermanoA', 'hermanoB'])->latest('id')->get();
+    }
+
+    public function quitarDescarte(int $id): void
+    {
+        DuplicadoDescartado::query()->whereKey($id)->delete();
     }
 
     public function referencias(Hermano $hermano): array
@@ -77,6 +88,7 @@ class DuplicadoDao implements DuplicadoDaoInterface
         $this->resolverRecibosDuplicados($principal, $secundario);
         $mover('recibos', 'anio_cofrade_id');
         $mover('papeletas', 'estacion_id');
+        $mover('solicitudes_papeleta', 'estacion_id');
         $mover('reunion_asistentes', 'reunion_id');
         $mover('junta_directiva');
         $mover('talonarios');

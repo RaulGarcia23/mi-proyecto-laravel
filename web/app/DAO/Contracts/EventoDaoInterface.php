@@ -13,4 +13,7 @@ interface EventoDaoInterface extends DaoInterface
 {
     /** @return Collection<int, Evento> */
     public function entre(Carbon $desde, Carbon $hasta): Collection;
+
+    /** @return Collection<int, Evento> */
+    public function publicosDesde(Carbon $desde, int $limite): Collection;
 }

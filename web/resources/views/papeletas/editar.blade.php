@@ -11,7 +11,11 @@
             <form method="post" action="{{ route('papeletas.update', $papeleta->id) }}" class="row g-3">
                 @csrf
                 @method('put')
-                <div class="col-md-7">
+                <div class="col-md-3">
+                    <label class="form-label" for="numero">Nº papeleta</label>
+                    <input type="number" min="1" max="99999" class="form-control @error('numero') is-invalid @enderror" id="numero" name="numero" required value="{{ old('numero', $papeleta->numero) }}">
+                </div>
+                <div class="col-md-5">
                     <label class="form-label" for="sitio_cortejo_id">Sitio</label>
                     <select class="form-select" id="sitio_cortejo_id" name="sitio_cortejo_id">
                         @foreach ($sitios as $sitio)
@@ -19,7 +23,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-5">
+                <div class="col-md-4">
                     <label class="form-label" for="trono_id">Paso</label>
                     <select class="form-select" id="trono_id" name="trono_id">
                         <option value="">—</option>
@@ -28,9 +32,13 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-2">
                     <label class="form-label" for="tramo">Tramo</label>
                     <input type="number" min="1" max="99" class="form-control" id="tramo" name="tramo" value="{{ old('tramo', $papeleta->tramo) }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="orden">Puesto</label>
+                    <input type="number" min="1" max="999" class="form-control" id="orden" name="orden" value="{{ old('orden', $papeleta->orden) }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="importe">Importe (€)</label>

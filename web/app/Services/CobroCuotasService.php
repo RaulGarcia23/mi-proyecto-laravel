@@ -125,6 +125,21 @@ class CobroCuotasService
         ]);
     }
 
+    public function cambiarImporte(ReciboCuota $recibo, float $importe, ?string $observaciones): ReciboCuota
+    {
+        if (! $recibo->cobrable()) {
+            throw new ReglaNegocioException('Solo se puede cambiar el importe de un recibo pendiente o devuelto.');
+        }
+        if ($recibo->remesa_id !== null && $recibo->estado === 'pendiente') {
+            throw new ReglaNegocioException('El recibo está en una remesa enviada al banco. Elimina antes la remesa o espera a que se cobre o se devuelva.');
+        }
+
+        return $this->recibos->actualizar($recibo, [
+            'importe' => round($importe, 2),
+            'observaciones' => $observaciones ?? $recibo->observaciones,
+        ]);
+    }
+
     public function cambiarFormaPago(ReciboCuota $recibo, string $formaPago): ReciboCuota
     {
         if ($formaPago === 'domiciliacion' && ! Iban::esValido($recibo->hermano->iban)) {

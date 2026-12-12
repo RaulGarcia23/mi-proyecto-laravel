@@ -122,4 +122,27 @@ class EnserController extends Controller
 
         return back()->with('ok', 'Devolución registrada.');
     }
+
+    public function actualizarPrestamo(Request $request, int $prestamoId): RedirectResponse
+    {
+        $datos = $request->validate([
+            'prestado_a' => ['required', 'string', 'max:150'],
+            'contacto' => ['nullable', 'string', 'max:150'],
+            'fecha_salida' => ['required', 'date'],
+            'fecha_prevista' => ['nullable', 'date', 'after_or_equal:fecha_salida'],
+            'fecha_devolucion' => ['nullable', 'date', 'before_or_equal:today'],
+            'observaciones' => ['nullable', 'string', 'max:500'],
+        ], [], ['prestado_a' => 'prestado a', 'fecha_salida' => 'fecha de salida', 'fecha_prevista' => 'devolución prevista', 'fecha_devolucion' => 'fecha de devolución']);
+
+        $this->enseres->corregirPrestamo($this->enseres->prestamo($prestamoId), $datos);
+
+        return back()->with('ok', 'Préstamo corregido.');
+    }
+
+    public function eliminarPrestamo(int $prestamoId): RedirectResponse
+    {
+        $this->enseres->eliminarPrestamo($this->enseres->prestamo($prestamoId));
+
+        return back()->with('ok', 'Préstamo eliminado.');
+    }
 }

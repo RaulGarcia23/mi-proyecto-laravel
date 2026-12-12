@@ -5,7 +5,9 @@ namespace App\Services;
 use App\DAO\Contracts\DuplicadoDaoInterface;
 use App\DAO\Contracts\HermanoDaoInterface;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\DuplicadoDescartado;
 use App\Models\Hermano;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -170,6 +172,17 @@ class DuplicadoService
         $this->hermanos->obtenerPorId($idA);
         $this->hermanos->obtenerPorId($idB);
         $this->duplicados->descartar($idA, $idB);
+    }
+
+    /** @return Collection<int, DuplicadoDescartado> */
+    public function descartes(): Collection
+    {
+        return $this->duplicados->descartes();
+    }
+
+    public function quitarDescarte(int $id): void
+    {
+        $this->duplicados->quitarDescarte($id);
     }
 
     private function clave(Hermano $hermano, bool $conApellidos = true): string

@@ -6,6 +6,7 @@ use App\DAO\Contracts\EnserDaoInterface;
 use App\DAO\Contracts\EstacionDaoInterface;
 use App\DAO\Contracts\ReciboCuotaDaoInterface;
 use App\DAO\Contracts\ReunionDaoInterface;
+use App\DAO\Contracts\SolicitudPapeletaDaoInterface;
 use App\DAO\Contracts\SorteoLoteriaDaoInterface;
 use App\Models\Talonario;
 use App\Models\User;
@@ -30,6 +31,9 @@ class AvisoService
         private readonly PresupuestoService $presupuestos,
         private readonly DuplicadoService $duplicados,
         private readonly PrimerosPasosService $primerosPasos,
+        private readonly SolicitudPapeletaDaoInterface $solicitudes,
+        private readonly SolicitudAltaService $altas,
+        private readonly SolicitudBajaService $bajas,
     ) {}
 
     private const CLAVE_VERSION = 'avisos-version';
@@ -95,11 +99,28 @@ class AvisoService
             }
         }
 
+        if ($usuario->can('hermanos.editar')) {
+            $altas = $this->altas->contarPendientes();
+            if ($altas > 0) {
+                $avisos[] = $this->aviso('info', 'person-plus', $this->plural($altas, 'solicitud de alta', 'solicitudes de alta').' recibida'.($altas === 1 ? '' : 's').' por la web.', route('hermanos.solicitudes-alta'));
+            }
+
+            $bajas = $this->bajas->contarPendientes();
+            if ($bajas > 0) {
+                $avisos[] = $this->aviso('warning', 'door-open', $this->plural($bajas, 'hermano ha', 'hermanos han').' pedido la baja desde la zona de hermanos.', route('hermanos.solicitudes-alta'));
+            }
+        }
+
         if ($usuario->can('papeletas.ver')) {
             $estacion = $this->estaciones->deAnio($actual);
             $sinPagar = $estacion === null ? 0 : $this->estaciones->sinPagar($estacion);
             if ($sinPagar > 0) {
                 $avisos[] = $this->aviso('warning', 'ticket-perforated', $this->plural($sinPagar, 'papeleta de sitio', 'papeletas de sitio').' sin pagar.', route('papeletas.index', ['pagada' => '0']));
+            }
+
+            $solicitudes = $estacion === null ? 0 : $this->solicitudes->pendientes($estacion)->count();
+            if ($solicitudes > 0) {
+                $avisos[] = $this->aviso('info', 'inbox', $this->plural($solicitudes, 'solicitud de papeleta', 'solicitudes de papeleta').' de la zona de hermanos por revisar.', route('papeletas.index'));
             }
         }
 

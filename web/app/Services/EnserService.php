@@ -136,6 +136,39 @@ class EnserService
         return $prestamo;
     }
 
+    public function prestamo(int $id): PrestamoEnser
+    {
+        return $this->enseres->prestamo($id);
+    }
+
+    /** @param array{prestado_a: string, contacto?: ?string, fecha_salida: string, fecha_prevista?: ?string, fecha_devolucion?: ?string, observaciones?: ?string} $datos */
+    public function corregirPrestamo(PrestamoEnser $prestamo, array $datos): PrestamoEnser
+    {
+        $devolucion = empty($datos['fecha_devolucion']) ? null : Carbon::parse($datos['fecha_devolucion']);
+        if ($devolucion !== null && $devolucion->lt(Carbon::parse($datos['fecha_salida']))) {
+            throw new ReglaNegocioException('La fecha de devolución no puede ser anterior a la de salida.');
+        }
+
+        $activo = $prestamo->enser->prestamoActivo;
+        if ($devolucion === null && $activo !== null && $activo->id !== $prestamo->id) {
+            throw new ReglaNegocioException("«{$prestamo->enser->nombre}» ya está prestado a {$activo->prestado_a}; no puede haber dos préstamos sin devolver.");
+        }
+
+        return $this->enseres->actualizarPrestamo($prestamo, [
+            'prestado_a' => $datos['prestado_a'],
+            'contacto' => $datos['contacto'] ?? null,
+            'fecha_salida' => $datos['fecha_salida'],
+            'fecha_prevista' => $datos['fecha_prevista'] ?? null,
+            'fecha_devolucion' => $devolucion,
+            'observaciones' => $datos['observaciones'] ?? null,
+        ]);
+    }
+
+    public function eliminarPrestamo(PrestamoEnser $prestamo): void
+    {
+        $this->enseres->eliminarPrestamo($prestamo);
+    }
+
     /**
      * @param  array<string, mixed>  $datos
      * @return array<string, mixed>

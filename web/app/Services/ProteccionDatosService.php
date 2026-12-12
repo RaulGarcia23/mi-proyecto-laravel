@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\DAO\Contracts\ActividadDaoInterface;
 use App\DAO\Contracts\DonativoDaoInterface;
+use App\DAO\Contracts\DuplicadoDaoInterface;
 use App\DAO\Contracts\EstacionDaoInterface;
 use App\DAO\Contracts\HermanoDaoInterface;
 use App\DAO\Contracts\ReciboCuotaDaoInterface;
 use App\DAO\Contracts\ReunionDaoInterface;
 use App\DAO\Contracts\SorteoLoteriaDaoInterface;
 use App\DAO\Contracts\TunicaDaoInterface;
+use App\DAO\Contracts\UsuarioDaoInterface;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Hermano;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,7 +31,31 @@ class ProteccionDatosService
         private readonly ActividadDaoInterface $actividad,
         private readonly TunicaDaoInterface $tunicas,
         private readonly DonativoDaoInterface $donativos,
+        private readonly DuplicadoDaoInterface $duplicados,
+        private readonly UsuarioDaoInterface $usuarios,
     ) {}
+
+    public function eliminarFicha(Hermano $hermano): void
+    {
+        $referencias = $this->duplicados->referencias($hermano);
+        if ($referencias !== []) {
+            $detalle = implode(', ', array_map(fn (string $nombre, int $total) => mb_strtolower($nombre)." ({$total})", array_keys($referencias), $referencias));
+
+            throw new ReglaNegocioException("No se puede eliminar la ficha porque tiene {$detalle}. Dale de baja en su lugar o, si está repetida, únela con la buena desde «Hermanos duplicados».");
+        }
+
+        if ($this->usuarios->porHermano($hermano->id) !== null) {
+            throw new ReglaNegocioException('Este hermano tiene acceso a la gestión. Quítaselo antes de eliminar la ficha.');
+        }
+
+        $resumen = ['numero' => $hermano->numero, 'nombre' => $hermano->nombre_completo];
+
+        DB::transaction(function () use ($hermano, $resumen) {
+            $this->actividad->borrarDeSujeto($hermano);
+            $this->hermanos->eliminar($hermano);
+            activity('hermanos')->withProperties($resumen)->log("Ficha nº {$resumen['numero']} ({$resumen['nombre']}) eliminada");
+        });
+    }
 
     /** @return array<string, mixed> */
     public function informe(Hermano $hermano): array

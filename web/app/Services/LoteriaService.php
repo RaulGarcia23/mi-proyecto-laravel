@@ -5,14 +5,17 @@ namespace App\Services;
 use App\DAO\Contracts\CategoriaMovimientoDaoInterface;
 use App\DAO\Contracts\HermanoDaoInterface;
 use App\DAO\Contracts\SorteoLoteriaDaoInterface;
+use App\DTO\FiltroHermanos;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\CategoriaMovimiento;
+use App\Models\Hermano;
 use App\Models\SorteoLoteria;
 use App\Models\Talonario;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class LoteriaService
 {
@@ -61,24 +64,131 @@ class LoteriaService
         $this->sorteos->eliminar($sorteo);
     }
 
-    public function generarTalonarios(SorteoLoteria $sorteo, int $cantidad, int $participaciones): int
+    public function generarTalonarios(SorteoLoteria $sorteo, int $cantidad, int $participaciones, ?int $desde = null): int
     {
-        $primero = $this->sorteos->siguienteTalonario($sorteo);
-        $filas = [];
-        for ($i = 0; $i < $cantidad; $i++) {
-            $filas[] = ['numero' => $primero + $i, 'participaciones' => $participaciones];
-        }
+        $primero = $desde ?? $this->sorteos->siguienteTalonario($sorteo);
+        $numeros = range($primero, $primero + $cantidad - 1);
+        $this->comprobarNumerosLibres($sorteo, $numeros);
+
+        $filas = array_map(fn (int $numero) => ['numero' => $numero, 'participaciones' => $participaciones], $numeros);
 
         DB::transaction(fn () => $this->sorteos->crearTalonarios($sorteo, $filas));
 
         return $cantidad;
     }
 
-    /** @param array{numero_hermano?: ?int, responsable?: ?string, fecha_entrega?: ?string, observaciones?: ?string} $datos */
+    public function siguienteTalonario(SorteoLoteria $sorteo): int
+    {
+        return $this->sorteos->siguienteTalonario($sorteo);
+    }
+
+    /** @return Collection<int, Hermano> */
+    public function hermanosParaEntregar(): Collection
+    {
+        return $this->hermanos->listar(new FiltroHermanos);
+    }
+
+    public function cambiarTalonario(Talonario $talonario, int $numero, int $participaciones): Talonario
+    {
+        if ($numero !== $talonario->numero) {
+            $this->comprobarNumerosLibres($talonario->sorteo, [$numero], $talonario->id);
+        }
+
+        if ($participaciones < $talonario->devueltas) {
+            throw new ReglaNegocioException("Ya hay {$talonario->devueltas} participaciones devueltas; no puede tener menos.");
+        }
+
+        return $this->sorteos->actualizarTalonario($talonario, ['numero' => $numero, 'participaciones' => $participaciones]);
+    }
+
+    public function eliminarTalonario(Talonario $talonario): void
+    {
+        if ($talonario->entregado() || (float) $talonario->liquidado > 0) {
+            throw new ReglaNegocioException("El talonario {$talonario->numero} está entregado; anula antes la entrega.");
+        }
+
+        $this->sorteos->eliminarTalonario($talonario);
+    }
+
+    public function renumerar(SorteoLoteria $sorteo, int $desde): int
+    {
+        return DB::transaction(fn () => $this->sorteos->renumerar($sorteo, $desde));
+    }
+
+    /** @param list<int> $ids */
+    public function eliminarTalonarios(SorteoLoteria $sorteo, array $ids): int
+    {
+        $talonarios = $sorteo->talonarios->whereIn('id', $ids);
+        if ($talonarios->isEmpty()) {
+            throw new ReglaNegocioException('Marca al menos un talonario.');
+        }
+
+        $this->comprobarSinEntregar($talonarios->all());
+
+        return DB::transaction(fn () => $this->sorteos->eliminarTalonarios($sorteo, array_values($talonarios->modelKeys())));
+    }
+
+    public function ajustarCantidad(SorteoLoteria $sorteo, int $total): int
+    {
+        $talonarios = $sorteo->talonarios->sortBy('numero')->values();
+        $actuales = $talonarios->count();
+
+        if ($total > $actuales) {
+            $participaciones = $talonarios->last()?->participaciones ?? 25;
+
+            return $this->generarTalonarios($sorteo, $total - $actuales, $participaciones);
+        }
+
+        if ($total < $actuales) {
+            $sobran = $talonarios->slice($total)->all();
+            $this->comprobarSinEntregar($sobran, 'Para dejar '.$total.' hay que quitar los últimos, pero ');
+
+            return -DB::transaction(fn () => $this->sorteos->eliminarTalonarios($sorteo, array_values(array_map(fn (Talonario $t) => $t->id, $sobran))));
+        }
+
+        return 0;
+    }
+
+    /** @param array<int, Talonario> $talonarios */
+    private function comprobarSinEntregar(array $talonarios, string $prefijo = ''): void
+    {
+        $entregados = array_values(array_filter($talonarios, fn (Talonario $t) => $t->entregado() || (float) $t->liquidado > 0));
+        if ($entregados === []) {
+            return;
+        }
+
+        $numeros = implode(', ', array_map(fn (Talonario $t) => $t->numero, $entregados));
+        $mensaje = count($entregados) === 1
+            ? "el talonario nº {$numeros} está entregado; anula antes la entrega."
+            : "los talonarios nº {$numeros} están entregados; anula antes las entregas.";
+
+        throw new ReglaNegocioException($prefijo === '' ? Str::ucfirst($mensaje) : $prefijo.$mensaje);
+    }
+
+    /** @param list<int> $numeros */
+    private function comprobarNumerosLibres(SorteoLoteria $sorteo, array $numeros, ?int $exceptoId = null): void
+    {
+        $repetidos = array_values(array_intersect($numeros, $this->sorteos->numerosTalonarios($sorteo, $exceptoId)));
+        if ($repetidos === []) {
+            return;
+        }
+
+        if (count($repetidos) === 1) {
+            throw new ReglaNegocioException("Ya existe el talonario nº {$repetidos[0]} en este sorteo.");
+        }
+
+        $lista = implode(', ', array_slice($repetidos, 0, 5)).(count($repetidos) > 5 ? ' y '.(count($repetidos) - 5).' más' : '');
+
+        throw new ReglaNegocioException("Ya existen los talonarios nº {$lista} en este sorteo.");
+    }
+
+    /** @param array{hermano_id?: ?int, numero_hermano?: ?int, responsable?: ?string, fecha_entrega?: ?string, observaciones?: ?string} $datos */
     public function entregar(Talonario $talonario, array $datos): Talonario
     {
         $hermanoId = null;
-        if (! empty($datos['numero_hermano'])) {
+        if (! empty($datos['hermano_id'])) {
+            $hermanoId = $this->hermanos->obtenerPorId((int) $datos['hermano_id'])->id;
+        } elseif (! empty($datos['numero_hermano'])) {
             $hermano = $this->hermanos->buscarPorNumero((int) $datos['numero_hermano'])
                 ?? throw new ReglaNegocioException("No existe ningún hermano con el número {$datos['numero_hermano']}.");
             $hermanoId = $hermano->id;
@@ -86,7 +196,7 @@ class LoteriaService
 
         $responsable = trim((string) ($datos['responsable'] ?? ''));
         if ($hermanoId === null && $responsable === '') {
-            throw new ReglaNegocioException('Indica el nº de hermano o el nombre de quien se lleva el talonario.');
+            throw new ReglaNegocioException('Elige un hermano de la lista o escribe el nombre de quien se lleva el talonario.');
         }
 
         return $this->sorteos->actualizarTalonario($talonario, [
@@ -111,6 +221,18 @@ class LoteriaService
             'liquidado' => round($importe, 2),
             'fecha_liquidacion' => $fecha,
         ]);
+    }
+
+    public function deshacerLiquidacion(Talonario $talonario): Talonario
+    {
+        if ($talonario->fecha_liquidacion === null && (float) $talonario->liquidado <= 0) {
+            throw new ReglaNegocioException('Este talonario no está liquidado.');
+        }
+        if ($talonario->sorteo->movimiento_id !== null) {
+            throw new ReglaNegocioException('El dinero de este sorteo ya está pasado a tesorería. Borra antes ese ingreso en tesorería.');
+        }
+
+        return $this->sorteos->actualizarTalonario($talonario, ['devueltas' => 0, 'liquidado' => 0, 'fecha_liquidacion' => null]);
     }
 
     public function anularEntrega(Talonario $talonario): Talonario

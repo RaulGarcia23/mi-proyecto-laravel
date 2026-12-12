@@ -25,7 +25,7 @@ abstract class TestCase extends BaseTestCase
     protected function entrarComo(string $rol = 'admin'): User
     {
         $usuario = $this->usuarioConRol($rol);
-        $this->actingAs($usuario);
+        $this->actingAs($usuario, 'web');
 
         return $usuario;
     }

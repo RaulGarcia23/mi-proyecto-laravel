@@ -206,6 +206,7 @@ class AgendaService
             'todo_el_dia' => $todoElDia,
             'lugar' => $datos['lugar'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
+            'publico' => (bool) ($datos['publico'] ?? false),
         ];
     }
 

@@ -35,6 +35,8 @@
                 </div>
                 <button class="btn btn-primary w-100 py-2"><i class="bi bi-box-arrow-in-right me-1"></i> Entrar</button>
             </form>
+            <p class="text-center small mt-4 mb-0"><a href="{{ route('web.inicio') }}"><i class="bi bi-arrow-left"></i> Volver a la web</a> · <a href="{{ route('portal.login') }}">Zona de hermanos</a></p>
+            <div class="alert alert-light small mt-3 mb-0">¿Eres hermano de la junta? Entra en la <a href="{{ route('portal.login') }}">zona de hermanos</a> con tu correo (o con Google / Microsoft) y pulsa «Ir a la gestión».</div>
         </div>
     </div>
 </div>

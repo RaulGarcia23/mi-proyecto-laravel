@@ -124,6 +124,33 @@ class EnserDao extends EloquentDao implements EnserDaoInterface
             ->count();
     }
 
+    public function prestamo(int $id): PrestamoEnser
+    {
+        return PrestamoEnser::query()->with('enser')->findOrFail($id);
+    }
+
+    public function actualizarPrestamo(PrestamoEnser $prestamo, array $datos): PrestamoEnser
+    {
+        $prestamo->update($datos);
+
+        return $prestamo;
+    }
+
+    public function eliminarPrestamo(PrestamoEnser $prestamo): void
+    {
+        $prestamo->delete();
+    }
+
+    public function visiblesEnWeb(): Collection
+    {
+        return $this->consulta()
+            ->where('visible_web', true)
+            ->where('estado', '!=', 'baja')
+            ->orderBy('categoria')
+            ->orderBy('nombre')
+            ->get();
+    }
+
     /** @return list<string> */
     private function distintos(string $columna): array
     {

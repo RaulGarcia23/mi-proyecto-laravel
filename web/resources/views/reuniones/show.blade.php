@@ -29,12 +29,10 @@
                     <div class="card-body">
                         <form method="post" action="{{ route('reuniones.asistentes.store', $reunion->id) }}">
                             @csrf
-                            <label class="form-label" for="numero">Nº de hermano</label>
-                            <div class="input-group">
-                                <input type="number" min="1" class="form-control form-control-lg" id="numero" name="numero" required autofocus>
-                                <button class="btn btn-primary"><i class="bi bi-plus-lg"></i></button>
-                            </div>
-                            <div class="form-text">Introduce el número y pulsa Intro para registrar rápidamente.</div>
+                            <label class="form-label" for="numero">Hermano</label>
+                            <x-selector-hermano campo="numero" tamano="lg" requerido autofocus enviar-al-elegir placeholder="Nº o nombre del hermano…" />
+                            <button class="btn btn-primary w-100 mt-2"><i class="bi bi-plus-lg me-1"></i> Registrar asistencia</button>
+                            <div class="form-text">Escribe el número y pulsa Intro para registrar rápido, o busca por nombre y elige de la lista.</div>
                         </form>
                         @if ($reunion->observaciones)
                             <hr>

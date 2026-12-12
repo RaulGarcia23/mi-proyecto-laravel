@@ -137,6 +137,11 @@ class TunicaDao extends EloquentDao implements TunicaDaoInterface
         return $prestamo;
     }
 
+    public function eliminarPrestamo(PrestamoTunica $prestamo): void
+    {
+        $prestamo->delete();
+    }
+
     public function prestamosActivos(): Collection
     {
         return PrestamoTunica::query()

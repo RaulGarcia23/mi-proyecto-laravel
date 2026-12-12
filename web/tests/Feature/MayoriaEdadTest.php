@@ -27,7 +27,7 @@ class MayoriaEdadTest extends TestCase
         $this->assertSame($inicio->toDateString(), $lista->first()['fecha']->toDateString());
 
         $this->entrarComo('consulta');
-        $this->get('/')->assertOk()->assertSee('2 hermanos cumplen');
+        $this->get('/gestion')->assertOk()->assertSee('2 hermanos cumplen');
         $this->get('/cuotas')->assertOk()->assertSee($cumpleAlFinal->nombre_listado);
         $this->get('/cuotas/mayoria')->assertOk();
     }

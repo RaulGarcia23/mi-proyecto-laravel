@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\DAO\Contracts\UsuarioDaoInterface;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\Hermano;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,7 @@ class UsuarioService
         });
     }
 
-    /** @param array{name: string, email: string, password?: string|null, rol: string} $datos */
+    /** @param array{name: string, email: string|null, password?: string|null, rol: string} $datos */
     public function actualizar(User $usuario, array $datos, User $actor): User
     {
         if ($usuario->is($actor) && $datos['rol'] !== 'admin' && $usuario->hasRole('admin')) {
@@ -78,6 +79,12 @@ class UsuarioService
 
     public function eliminar(User $usuario, User $actor): void
     {
+        $this->comprobarEliminable($usuario, $actor);
+        $this->usuarios->eliminar($usuario);
+    }
+
+    public function comprobarEliminable(User $usuario, User $actor): void
+    {
         if ($usuario->is($actor)) {
             throw new ReglaNegocioException('No puedes eliminar tu propio usuario.');
         }
@@ -85,7 +92,53 @@ class UsuarioService
         if ($usuario->hasRole('admin') && $this->usuarios->contarConRol('admin') <= 1) {
             throw new ReglaNegocioException('Debe existir al menos un administrador.');
         }
+    }
 
-        $this->usuarios->eliminar($usuario);
+    public function deHermano(Hermano $hermano): ?User
+    {
+        return $this->usuarios->porHermano($hermano->id);
+    }
+
+    public function rolDe(?User $usuario): ?string
+    {
+        $rol = $usuario?->getRoleNames()->first();
+
+        return is_string($rol) ? $rol : null;
+    }
+
+    public function asignarRolAHermano(Hermano $hermano, ?string $rol, User $actor): ?User
+    {
+        $usuario = $this->deHermano($hermano);
+
+        if ($rol === null) {
+            if ($usuario !== null) {
+                $this->eliminar($usuario, $actor);
+            }
+
+            return null;
+        }
+
+        if (! isset(self::ROLES[$rol])) {
+            throw new ReglaNegocioException('Ese rol no existe.');
+        }
+
+        if ($hermano->baja) {
+            throw new ReglaNegocioException('No se puede dar acceso a la gestión a un hermano de baja.');
+        }
+
+        if ($usuario !== null) {
+            if ($rol !== 'admin' && $usuario->hasRole('admin') && $this->usuarios->contarConRol('admin') <= 1) {
+                throw new ReglaNegocioException('Debe existir al menos un administrador.');
+            }
+
+            return $this->actualizar($usuario, ['name' => $hermano->nombre_completo, 'email' => $usuario->email, 'rol' => $rol], $actor);
+        }
+
+        return DB::transaction(function () use ($hermano, $rol) {
+            $usuario = $this->usuarios->crear(['name' => $hermano->nombre_completo, 'hermano_id' => $hermano->id]);
+            $this->usuarios->asignarRol($usuario, $rol);
+
+            return $usuario;
+        });
     }
 }
