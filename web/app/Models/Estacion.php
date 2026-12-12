@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $anio_cofrade_id
+ * @property Carbon|null $fecha
+ * @property string|null $hora_salida
+ * @property string|null $hora_entrada
+ * @property string|null $observaciones
+ * @property int|null $movimiento_id
+ * @property-read AnioCofrade $anioCofrade
+ * @property-read Movimiento|null $movimiento
+ */
+#[Table('estaciones')]
+#[Fillable(['anio_cofrade_id', 'fecha', 'hora_salida', 'hora_entrada', 'observaciones', 'movimiento_id'])]
+class Estacion extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'fecha' => 'date',
+        ];
+    }
+
+    public function hora(string $campo): ?string
+    {
+        $valor = $this->getAttribute($campo);
+
+        return is_string($valor) && $valor !== '' ? substr($valor, 0, 5) : null;
+    }
+
+    /** @return BelongsTo<AnioCofrade, $this> */
+    public function anioCofrade(): BelongsTo
+    {
+        return $this->belongsTo(AnioCofrade::class);
+    }
+
+    /** @return BelongsTo<Movimiento, $this> */
+    public function movimiento(): BelongsTo
+    {
+        return $this->belongsTo(Movimiento::class);
+    }
+
+    /** @return HasMany<Papeleta, $this> */
+    public function papeletas(): HasMany
+    {
+        return $this->hasMany(Papeleta::class);
+    }
+}

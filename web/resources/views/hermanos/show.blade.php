@@ -1,0 +1,190 @@
+@extends('layouts.app')
+
+@section('titulo', $hermano->nombre_completo)
+@section('migas')
+    <a href="{{ route('hermanos.index') }}">Hermanos</a> / Nº {{ $hermano->numero }}
+@endsection
+
+@section('acciones')
+    <a href="{{ route('hermanos.ficha', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i> Ficha PDF</a>
+    <a href="{{ route('hermanos.solicitud.hermano', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Impreso de alta relleno, para firmar"><i class="bi bi-file-earmark-text me-1"></i> Solicitud de alta</a>
+    @can('hermanos.editar')
+        <a href="{{ route('hermanos.datos-personales', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Todo lo que la hermandad guarda de este hermano (derecho de acceso)"><i class="bi bi-shield-check me-1"></i> Sus datos (RGPD)</a>
+    @endcan
+    @can('usuarios.gestionar')
+        @if ($hermano->baja && ! $hermano->anonimizado_en)
+            <form method="post" action="{{ route('hermanos.anonimizar', $hermano->id) }}" data-confirmar="¿Borrar definitivamente los datos personales de este hermano? Se conservan número, sexo y fechas para las estadísticas. No se puede deshacer.">
+                @csrf
+                <button class="btn btn-outline-danger"><i class="bi bi-incognito me-1"></i> Anonimizar</button>
+            </form>
+        @endif
+    @endcan
+    @can('hermanos.editar')
+        <a href="{{ route('hermanos.edit', $hermano->id) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i> Editar</a>
+        @if ($hermano->baja)
+            <form method="post" action="{{ route('hermanos.reactivar', $hermano->id) }}" data-confirmar="¿Reactivar a este hermano?">
+                @csrf
+                <button class="btn btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i> Reactivar</button>
+            </form>
+        @else
+            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-baja"><i class="bi bi-person-x me-1"></i> Dar de baja</button>
+        @endif
+    @endcan
+@endsection
+
+@section('contenido')
+    @if ($hermano->baja)
+        <div class="alert alert-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-info-circle-fill"></i>
+            <div>De baja desde el <strong>{{ $hermano->fecha_baja?->format('d/m/Y') ?? '—' }}</strong> · Motivo: <strong>{{ $hermano->causaBaja?->nombre ?? '—' }}</strong></div>
+        </div>
+    @endif
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <span class="avatar mb-3" style="width:84px;height:84px;font-size:2rem">{{ mb_substr($hermano->nombre, 0, 1) }}{{ mb_substr($hermano->apellido1, 0, 1) }}</span>
+                    <h2 class="h5 mb-0">{{ $hermano->nombre_completo }}</h2>
+                    <div class="text-muted mb-3">Hermano nº <strong class="text-primary">{{ $hermano->numero }}</strong></div>
+                    <div class="d-flex justify-content-center flex-wrap gap-2">
+                        <span class="badge {{ $hermano->baja ? 'text-bg-secondary' : 'text-bg-success' }}">{{ $hermano->baja ? 'Baja' : 'Activo' }}</span>
+                        <span class="badge text-bg-light border">{{ $hermano->sexo_nombre }}</span>
+                        @if ($hermano->edad !== null)
+                            <span class="badge text-bg-light border">{{ $hermano->edad }} años</span>
+                        @endif
+                        @if ($hermano->costalero)
+                            <span class="badge text-bg-warning">Costalero · {{ $hermano->trono?->nombre }}</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header fw-semibold"><i class="bi bi-bookmark-star me-1"></i> Hermandad</div>
+                <div class="card-body">
+                    <dl class="dato mb-0">
+                        <dt>Año cofrade de alta</dt><dd>{{ $hermano->anioAlta?->nombre }}</dd>
+                        <dt>Fecha de alta</dt><dd>{{ $hermano->fecha_alta?->format('d/m/Y') ?? '—' }}</dd>
+                        <dt>Cabeza de familia</dt><dd>{{ $hermano->cabeza_familia ?: '—' }}</dd>
+                        @if ($hermano->cargosJunta->isNotEmpty())
+                            <dt>Cargos en junta</dt>
+                            <dd>
+                                @foreach ($hermano->cargosJunta as $cargo)
+                                    <div>{{ $cargo->cargo?->nombre }} <span class="text-muted">({{ $cargo->anioCofrade?->nombre }})</span></div>
+                                @endforeach
+                            </dd>
+                        @endif
+                        @if ($tunicas->isNotEmpty())
+                            <dt>Túnica</dt>
+                            <dd>
+                                @foreach ($tunicas->take(3) as $prestamo)
+                                    <div>
+                                        @can('enseres.ver')
+                                            <a href="{{ route('tunicas.show', $prestamo->tunica_id) }}">{{ $prestamo->tunica->codigo }}</a>
+                                        @else
+                                            {{ $prestamo->tunica->codigo }}
+                                        @endcan
+                                        <span class="text-muted">talla {{ $prestamo->tunica->talla }} · {{ $prestamo->anioCofrade->nombre }}</span>
+                                        @unless ($prestamo->fecha_devolucion)
+                                            <span class="badge text-bg-primary">La tiene</span>
+                                        @endunless
+                                    </div>
+                                @endforeach
+                            </dd>
+                        @endif
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold"><i class="bi bi-person-vcard me-1"></i> Datos personales y contacto</div>
+                <div class="card-body">
+                    <dl class="dato row mb-0">
+                        <div class="col-sm-4"><dt>DNI / NIE</dt><dd>{{ $hermano->dni ?: '—' }}</dd></div>
+                        <div class="col-sm-4"><dt>Fecha de nacimiento</dt><dd>{{ $hermano->fecha_nacimiento?->format('d/m/Y') ?? 'Desconocida' }}</dd></div>
+                        <div class="col-sm-4"><dt>Teléfono</dt><dd>{{ $hermano->telefono ?: '—' }}</dd></div>
+                        <div class="col-sm-8"><dt>Correo electrónico</dt><dd>@if ($hermano->email)<a href="mailto:{{ $hermano->email }}">{{ $hermano->email }}</a>@else — @endif</dd></div>
+                        <div class="col-12"><dt>Domicilio</dt><dd>{{ $hermano->domicilio }}<br><span class="text-muted">{{ $hermano->direccion_completa }}</span></dd></div>
+                    </dl>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header fw-semibold"><i class="bi bi-bank me-1"></i> Datos de pago</div>
+                <div class="card-body">
+                    <dl class="dato row mb-0">
+                        <div class="col-sm-6"><dt>Domicilio de pago</dt><dd>{{ $hermano->entidadPago?->descripcion ?? '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>DNI titular</dt><dd>{{ $hermano->titular_dni ?: '—' }}</dd></div>
+                        <div class="col-sm-6"><dt>Titular de la cuenta</dt><dd>{{ $hermano->titular_nombre ?: ($hermano->iban ? $hermano->nombre_completo : '—') }}</dd></div>
+                        <div class="col-sm-6"><dt>Orden de domiciliación</dt><dd>{{ $hermano->fecha_mandato?->format('d/m/Y') ?? '—' }}</dd></div>
+                        <div class="col-sm-8"><dt>IBAN</dt><dd class="font-monospace">{{ \App\Support\Iban::formatear($hermano->iban) ?? '—' }}</dd></div>
+                        <div class="col-sm-4"><dt>BIC</dt><dd class="font-monospace">{{ $hermano->bic ?: '—' }}</dd></div>
+                    </dl>
+                </div>
+            </div>
+            @if ($hermano->observaciones)
+                <div class="card mb-3">
+                    <div class="card-header fw-semibold"><i class="bi bi-journal-text me-1"></i> Observaciones</div>
+                    <div class="card-body" style="white-space: pre-line">{{ $hermano->observaciones }}</div>
+                </div>
+            @endif
+            <div class="card">
+                <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i> Historial de cambios</div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($historial as $actividad)
+                        <li class="list-group-item small">
+                            <div class="d-flex justify-content-between">
+                                <span><strong>{{ ['created' => 'Alta', 'updated' => 'Modificación', 'deleted' => 'Eliminación'][$actividad->event] ?? $actividad->event }}</strong> por {{ $actividad->causer?->name ?? 'sistema' }}</span>
+                                <span class="text-muted">{{ $actividad->created_at?->format('d/m/Y H:i') }}</span>
+                            </div>
+                            @if ($actividad->event === 'updated')
+                                <div class="text-muted">
+                                    @foreach (($actividad->attribute_changes['attributes'] ?? []) as $campo => $valor)
+                                        <span class="me-2">{{ str_replace('_', ' ', $campo) }}: <s>{{ is_scalar($actividad->attribute_changes['old'][$campo] ?? null) ? $actividad->attribute_changes['old'][$campo] : '—' }}</s> → {{ is_scalar($valor) ? $valor : '—' }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="list-group-item text-muted small">Sin cambios registrados desde la migración.</li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @can('hermanos.editar')
+        @unless ($hermano->baja)
+            <div class="modal fade" id="modal-baja" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form class="modal-content" method="post" action="{{ route('hermanos.baja', $hermano->id) }}">
+                        @csrf
+                        <div class="modal-header">
+                            <h5 class="modal-title">Dar de baja a {{ $hermano->nombre_completo }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label" for="fecha_baja">Fecha de baja</label>
+                                <input type="date" class="form-control" id="fecha_baja" name="fecha_baja" value="{{ now()->format('Y-m-d') }}" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="causa_baja_id">Motivo</label>
+                                <select class="form-select" id="causa_baja_id" name="causa_baja_id" required>
+                                    @foreach ($causasBaja as $causa)
+                                        <option value="{{ $causa->id }}">{{ $causa->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button class="btn btn-danger"><i class="bi bi-person-x me-1"></i> Confirmar baja</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endunless
+    @endcan
+@endsection

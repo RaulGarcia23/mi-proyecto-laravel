@@ -1,0 +1,4 @@
+[
+    {"Id": 1, "Domicilio de Pago": "Domicilio Particular", "Entidad": null, "Sucursal": null, "DC": null, "Localidad Entidad": null},
+    {"Id": 2, "Domicilio de Pago": "Unicaja", "Entidad": "2103", "Sucursal": "0001", "DC": null, "Localidad Entidad": "Alcalá la Real"}
+]

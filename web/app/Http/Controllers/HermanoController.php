@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\DTO\FiltroHermanos;
+use App\Http\Requests\BajaHermanoRequest;
+use App\Http\Requests\HermanoRequest;
+use App\Models\Hermano;
+use App\Services\ActaService;
+use App\Services\AnioCofradeService;
+use App\Services\ExportadorService;
+use App\Services\HermanoService;
+use App\Services\SelectoresService;
+use App\Services\TunicaService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+class HermanoController extends Controller
+{
+    public function __construct(
+        private readonly HermanoService $hermanos,
+        private readonly SelectoresService $selectores,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $filtro = FiltroHermanos::desdeArray($request->query());
+
+        return view('hermanos.index', [
+            'hermanos' => $this->hermanos->paginar($filtro),
+            'filtro' => $filtro,
+        ] + $this->selectores->paraHermano());
+    }
+
+    public function buscar(Request $request): JsonResponse
+    {
+        $filtro = new FiltroHermanos(texto: (string) $request->query('q', ''));
+        $resultado = $this->hermanos->listar($filtro)->take(20)->map(fn (Hermano $h) => [
+            'id' => $h->id,
+            'numero' => $h->numero,
+            'texto' => "{$h->numero} · {$h->nombre_listado}",
+        ])->values();
+
+        return response()->json($resultado);
+    }
+
+    public function create(AnioCofradeService $anios): View
+    {
+        $hermano = new Hermano([
+            'sexo' => 'H',
+            'provincia' => 'Jaén',
+            'anio_alta_id' => $anios->actual()->id,
+            'fecha_alta' => Carbon::today(),
+        ]);
+
+        return view('hermanos.formulario', [
+            'hermano' => $hermano,
+            'siguienteNumero' => $this->hermanos->siguienteNumero(),
+            'cabezasFamilia' => $this->hermanos->cabezasDeFamilia(),
+        ] + $this->selectores->paraHermano());
+    }
+
+    public function store(HermanoRequest $request): RedirectResponse
+    {
+        $hermano = $this->hermanos->crear($request->validated());
+
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', "Hermano nº {$hermano->numero} dado de alta.");
+    }
+
+    public function show(int $id, TunicaService $tunicas): View
+    {
+        $hermano = $this->hermanos->obtenerFicha($id);
+
+        return view('hermanos.show', [
+            'hermano' => $hermano,
+            'historial' => $this->hermanos->historial($hermano),
+            'causasBaja' => $this->selectores->causasBaja(),
+            'tunicas' => $tunicas->deHermano($hermano->id),
+        ]);
+    }
+
+    public function ficha(int $id, ExportadorService $exportador): Response
+    {
+        $hermano = $this->hermanos->obtenerFicha($id);
+
+        return $exportador->pdfEnLinea('pdf.ficha-hermano', ['hermano' => $hermano], "ficha-hermano-{$hermano->numero}");
+    }
+
+    public function fichas(Request $request, ExportadorService $exportador): Response
+    {
+        $datos = $request->validate([
+            'desde' => ['required', 'integer', 'min:1'],
+            'hasta' => ['required', 'integer', 'gte:desde'],
+            'bajas' => ['nullable', 'boolean'],
+        ], [], ['desde' => 'número inicial', 'hasta' => 'número final']);
+
+        $hermanos = $this->hermanos->fichasPorNumero((int) $datos['desde'], (int) $datos['hasta'], (bool) ($datos['bajas'] ?? false));
+
+        return $exportador->pdfEnLinea('pdf.fichas-hermanos', ['hermanos' => $hermanos], "fichas {$datos['desde']}-{$datos['hasta']}");
+    }
+
+    public function libroRegistro(ExportadorService $exportador, AnioCofradeService $anios, ActaService $actas): Response
+    {
+        $hermanos = $this->hermanos->listar(new FiltroHermanos(estado: 'todos', orden: 'numerico'));
+
+        return $exportador->pdfEnLinea('pdf.libro-registro', [
+            'hermanos' => $hermanos,
+            'firmantes' => $actas->firmantesDeAnio($anios->actual()),
+            'fecha' => Carbon::today(),
+        ], 'libro registro de hermanos '.now()->format('Y-m-d'), 'landscape');
+    }
+
+    public function solicitud(ExportadorService $exportador, ?int $id = null): Response
+    {
+        $hermano = $id === null ? null : $this->hermanos->obtenerFicha($id);
+
+        return $exportador->pdfEnLinea('pdf.solicitud-alta', [
+            'hermano' => $hermano,
+            'tronos' => $this->selectores->tronos()->pluck('nombre')->all(),
+        ], 'solicitud alta'.($hermano ? " {$hermano->numero}" : ''));
+    }
+
+    public function edit(int $id): View
+    {
+        return view('hermanos.formulario', [
+            'hermano' => $this->hermanos->obtener($id),
+            'siguienteNumero' => null,
+            'cabezasFamilia' => $this->hermanos->cabezasDeFamilia(),
+        ] + $this->selectores->paraHermano());
+    }
+
+    public function update(HermanoRequest $request, int $id): RedirectResponse
+    {
+        $hermano = $this->hermanos->actualizar($this->hermanos->obtener($id), $request->validated());
+
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Datos actualizados.');
+    }
+
+    public function baja(BajaHermanoRequest $request, int $id): RedirectResponse
+    {
+        $hermano = $this->hermanos->darDeBaja(
+            $this->hermanos->obtener($id),
+            Carbon::parse($request->validated('fecha_baja')),
+            (int) $request->validated('causa_baja_id'),
+        );
+
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano dado de baja.');
+    }
+
+    public function reactivar(int $id): RedirectResponse
+    {
+        $hermano = $this->hermanos->reactivar($this->hermanos->obtener($id));
+
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano reactivado.');
+    }
+}

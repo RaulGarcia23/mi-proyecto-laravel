@@ -1,0 +1,32 @@
+[
+    {
+        "id": 1, "Hermano": 1, "Nombre de Pila": "PEDRO", "Primer Apellido": "GÓMEZ", "Segundo Apellido": "RUIZ",
+        "Domicilio": "C/ REAL, 1", "Codigo Postal": "23680", "Localidad": "Alcalá la Real", "Provincia": "JAEN",
+        "Telefono": "953000000", "Sexo": "Hombre", "Correo Electronico": "pedro@example.com#mailto:pedro@example.com#", "DNIH": "12345678",
+        "Cabeza de Familia": "PEDRO GÓMEZ RUIZ", "Domicilio de Pago": "Domicilio Particular",
+        "Iban": "ES91", "Entidad": "2100", "Sucursal": "0418", "DC": "45", "Cuenta": "0200051332", "BIC": "CAIXESBBXXX",
+        "DNI - TITULAR": "12345678Z", "Año Cofrade  Alta": "202425", "Fecha Nacimiento": "01/02/1980",
+        "Costalero": false, "Trono": null, "Baja": false, "Fecha Baja": null, "Motivo Baja": null, "Observaciones": null
+    },
+    {
+        "id": 2, "Hermano": 2, "Nombre de Pila": "LUCÍA", "Primer Apellido": "PÉREZ", "Segundo Apellido": "SOL",
+        "Domicilio": "C/ ALTA, 2", "Codigo Postal": "23680", "Localidad": "Alcalá la Real", "Provincia": "Córdoba",
+        "Telefono": null, "Sexo": "Mujer", "Correo Electronico": "no-es-email", "DNIH": null,
+        "Cabeza de Familia": "LUCÍA PÉREZ SOL", "Domicilio de Pago": "Unicaja",
+        "Iban": null, "Entidad": "2103", "Sucursal": "0001", "DC": null, "Cuenta": null, "BIC": null,
+        "DNI - TITULAR": null, "Año Cofrade  Alta": "202526", "Fecha Nacimiento": "15/06/2005",
+        "Costalero": true, "Trono": "Palio", "Baja": true, "Fecha Baja": "2024-05-01", "Motivo Baja": "doble ficha (1)", "Observaciones": "Nota previa"
+    },
+    {
+        "id": 3, "Hermano": 2, "Nombre de Pila": "LUCÍA", "Primer Apellido": "PÉREZ", "Segundo Apellido": "SOL",
+        "Domicilio": "C/ ALTA, 2", "Codigo Postal": "23680", "Localidad": "Alcalá la Real", "Provincia": "Córdoba",
+        "Sexo": "Mujer", "Domicilio de Pago": "Unicaja", "Año Cofrade  Alta": "202526", "Fecha Nacimiento": "15/06/2005",
+        "Costalero": false, "Baja": false
+    },
+    {
+        "id": 4, "Hermano": 3, "Nombre de Pila": "JUAN", "Primer Apellido": "GIL", "Segundo Apellido": null,
+        "Domicilio": "C/ BAJA, 3", "Codigo Postal": "23680", "Localidad": "Alcalá la Real", "Provincia": "Jaen",
+        "Sexo": "Hombre", "Domicilio de Pago": "Domicilio Particular", "Año Cofrade  Alta": "080618", "DNIH": "00000000",
+        "Fecha Nacimiento": "01/01/1901", "Costalero": false, "Baja": false, "Motivo Baja": "Voluntaria"
+    }
+]

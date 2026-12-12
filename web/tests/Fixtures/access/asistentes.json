@@ -1,0 +1,4 @@
+[
+    {"Id": 1, "Fecha Reunión": "2026-03-01", "Asistente": "PEDRO GÓMEZ RUIZ", "Sorteo": true, "Hermano": 1, "Edad": 46},
+    {"Id": 2, "Fecha Reunión": "2026-03-01", "Asistente": "NADIE", "Sorteo": false, "Hermano": 999, "Edad": 30}
+]

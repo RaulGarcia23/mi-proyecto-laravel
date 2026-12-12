@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\UsuarioRequest;
+use App\Models\User;
+use App\Services\UsuarioService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class UsuarioController extends Controller
+{
+    public function __construct(private readonly UsuarioService $usuarios) {}
+
+    public function index(): View
+    {
+        return view('usuarios.index', ['usuarios' => $this->usuarios->paginar(), 'roles' => UsuarioService::ROLES]);
+    }
+
+    public function create(): View
+    {
+        return view('usuarios.formulario', ['usuario' => new User, 'roles' => UsuarioService::ROLES]);
+    }
+
+    public function store(UsuarioRequest $request): RedirectResponse
+    {
+        $this->usuarios->crear($request->validated());
+
+        return redirect()->route('usuarios.index')->with('ok', 'Usuario creado.');
+    }
+
+    public function edit(int $id): View
+    {
+        return view('usuarios.formulario', ['usuario' => $this->usuarios->obtener($id), 'roles' => UsuarioService::ROLES]);
+    }
+
+    public function update(UsuarioRequest $request, int $id): RedirectResponse
+    {
+        $this->usuarios->actualizar($this->usuarios->obtener($id), $request->validated(), $request->user());
+
+        return redirect()->route('usuarios.index')->with('ok', 'Usuario actualizado.');
+    }
+
+    public function destroy(Request $request, int $id): RedirectResponse
+    {
+        $this->usuarios->eliminar($this->usuarios->obtener($id), $request->user());
+
+        return redirect()->route('usuarios.index')->with('ok', 'Usuario eliminado.');
+    }
+}
