@@ -13,6 +13,7 @@
     </form>
     <a href="{{ route('tesoreria.informe', ['anio_cofrade_id' => $anio->id]) }}" target="_blank" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i> Informe de cuentas</a>
     @can('tesoreria.editar')
+        <a href="{{ route('tesoreria.movimientos.excel') }}" class="btn btn-outline-secondary"><i class="bi bi-upload me-1"></i> Subir Excel</a>
         <a href="{{ route('tesoreria.movimientos.create', ['tipo' => 'ingreso']) }}" class="btn btn-outline-success"><i class="bi bi-plus-lg me-1"></i> Ingreso</a>
         <a href="{{ route('tesoreria.movimientos.create', ['tipo' => 'gasto']) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Gasto</a>
     @endcan

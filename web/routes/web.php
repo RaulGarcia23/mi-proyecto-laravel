@@ -20,6 +20,7 @@ use App\Http\Controllers\EstadisticaController;
 use App\Http\Controllers\EtiquetaController;
 use App\Http\Controllers\HermanoController;
 use App\Http\Controllers\HojaHermanosController;
+use App\Http\Controllers\HojaMovimientosController;
 use App\Http\Controllers\JuntaController;
 use App\Http\Controllers\ListadoController;
 use App\Http\Controllers\LoteriaController;
@@ -435,6 +436,15 @@ Route::middleware('auth:web')->group(function () {
         Route::middleware('permission:tesoreria.editar')->group(function () {
             Route::put('presupuesto', [PresupuestoController::class, 'update'])->name('presupuesto.update');
             Route::post('presupuesto/copiar', [PresupuestoController::class, 'copiar'])->name('presupuesto.copiar');
+        });
+
+        Route::prefix('movimientos/excel')->name('movimientos.excel')->controller(HojaMovimientosController::class)->middleware('permission:tesoreria.editar')->group(function () {
+            Route::get('/', 'index')->name('');
+            Route::get('plantilla', 'plantilla')->name('.plantilla');
+            Route::post('/', 'subir')->middleware('throttle:20,1')->name('.subir');
+            Route::get('revisar', 'revisar')->name('.revisar');
+            Route::post('aplicar', 'aplicar')->name('.aplicar');
+            Route::post('descartar', 'descartar')->name('.descartar');
         });
 
         Route::prefix('movimientos')->name('movimientos.')->controller(MovimientoController::class)->group(function () {

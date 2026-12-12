@@ -26,11 +26,11 @@ class CatalogosSeeder extends Seeder
 
     public const CATEGORIAS_GASTO = [
         'Cultos', 'Cera y flores', 'Bandas de música', 'Caridad', 'Mantenimiento y limpieza',
-        'Enseres y restauración', 'Suministros', 'Seguros', 'Material de oficina', 'Comisiones bancarias', 'Otros gastos',
+        'Enseres y restauración', 'Suministros', 'Seguros', 'Material de oficina', 'Comisiones bancarias', 'Compra de merchandising', 'Otros gastos',
     ];
 
     public const CATEGORIAS_INGRESO = [
-        'Cuotas de hermanos', 'Donativos', 'Lotería', 'Subvenciones', 'Papeletas de sitio', 'Actividades y eventos', 'Otros ingresos',
+        'Cuotas de hermanos', 'Donativos', 'Lotería', 'Subvenciones', 'Papeletas de sitio', 'Actividades y eventos', 'Venta de merchandising', 'Otros ingresos',
     ];
 
     public function run(AnioCofradeService $anios): void

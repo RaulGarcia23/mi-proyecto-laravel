@@ -9,6 +9,7 @@ use App\Models\Movimiento;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * @extends EloquentDao<Movimiento>
@@ -46,6 +47,14 @@ class MovimientoDao extends EloquentDao implements MovimientoDaoInterface
     public function obtenerConDetalle(int $id): Movimiento
     {
         return $this->consulta()->with([...self::RELACIONES, 'autor'])->findOrFail($id);
+    }
+
+    public function entreFechas(Carbon $desde, Carbon $hasta): Collection
+    {
+        return $this->consulta()
+            ->whereDate('fecha', '>=', $desde->toDateString())
+            ->whereDate('fecha', '<=', $hasta->toDateString())
+            ->get(['id', 'tipo', 'fecha', 'concepto', 'cuenta_id', 'importe']);
     }
 
     public function buscarRapido(string $texto, int $limite): Collection

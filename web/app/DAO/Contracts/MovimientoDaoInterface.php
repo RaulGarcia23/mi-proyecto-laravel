@@ -25,6 +25,9 @@ interface MovimientoDaoInterface extends DaoInterface
 
     public function obtenerConDetalle(int $id): Movimiento;
 
+    /** @return Collection<int, Movimiento> */
+    public function entreFechas(Carbon $desde, Carbon $hasta): Collection;
+
     /** @return array{ingresos: float, gastos: float, pendiente_cobro: float, pendiente_pago: float, iva_soportado: float, movimientos: int} */
     public function totales(FiltroMovimientos $filtro): array;
 

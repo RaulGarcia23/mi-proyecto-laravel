@@ -7,6 +7,7 @@
     <a href="{{ route('tesoreria.movimientos.exportar', $filtro->aQuery() + ['formato' => 'pdf']) }}" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>
     <a href="{{ route('tesoreria.movimientos.exportar', $filtro->aQuery() + ['formato' => 'xlsx']) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
     @can('tesoreria.editar')
+        <a href="{{ route('tesoreria.movimientos.excel') }}" class="btn btn-outline-secondary"><i class="bi bi-upload me-1"></i> Subir Excel</a>
         <a href="{{ route('tesoreria.movimientos.create', ['tipo' => 'ingreso']) }}" class="btn btn-outline-success"><i class="bi bi-plus-lg me-1"></i> Ingreso</a>
         <a href="{{ route('tesoreria.movimientos.create', ['tipo' => 'gasto']) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Gasto</a>
     @endcan

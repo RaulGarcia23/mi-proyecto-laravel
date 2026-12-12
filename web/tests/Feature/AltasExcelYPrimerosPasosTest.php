@@ -67,6 +67,7 @@ class AltasExcelYPrimerosPasosTest extends TestCase
         $this->get('/gestion')->assertOk()->assertSee('Primeros pasos')->assertSee('Cuenta del banco con IBAN')->assertDontSee('Cuota de ');
 
         Cuenta::query()->create(['nombre' => 'Banco', 'tipo' => 'banco', 'iban' => 'ES7921000813610123456789', 'saldo_inicial' => 0]);
+        CategoriaMovimiento::query()->where('tipo', 'gasto')->delete();
         CategoriaMovimiento::query()->create(['nombre' => 'Cuotas', 'tipo' => 'ingreso']);
         AvisoService::invalidar();
         $this->get('/gestion')->assertOk()->assertDontSee('Cuenta del banco con IBAN')->assertSee('Categorías de ingresos y gastos');
