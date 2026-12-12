@@ -60,4 +60,9 @@ class UsuarioDao extends EloquentDao implements UsuarioDaoInterface
     {
         return $this->consulta()->with('roles')->where('hermano_id', $hermanoId)->first();
     }
+
+    public function porEmail(string $email): ?User
+    {
+        return $this->consulta()->where('email', $email)->first();
+    }
 }

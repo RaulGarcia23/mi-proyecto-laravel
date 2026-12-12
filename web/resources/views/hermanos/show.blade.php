@@ -174,12 +174,36 @@
                                     <option value="{{ $clave }}" @selected($rolGestion === $clave)>{{ $nombre }}</option>
                                 @endforeach
                             </select>
+                            @unless ($usuarioGestion || $hermano->baja)
+                                <div class="row g-2 w-100">
+                                    <div class="col-12">
+                                        <input type="email" class="form-control form-control-sm @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" maxlength="255" placeholder="{{ $hermano->email ?: 'Correo para entrar' }}" aria-label="Correo" autocomplete="off">
+                                        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input type="password" class="form-control form-control-sm @error('password') is-invalid @enderror" name="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="new-password">
+                                        @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input type="password" class="form-control form-control-sm" name="password_confirmation" placeholder="Repite la contraseña" aria-label="Repite la contraseña" autocomplete="new-password">
+                                    </div>
+                                </div>
+                            @endunless
                             <button class="btn btn-sm btn-outline-primary">Guardar</button>
                         </form>
-                        @if ($rolGestion && ! $hermano->email)
-                            <p class="small text-warning-emphasis mb-0 mt-2"><i class="bi bi-exclamation-triangle me-1"></i>No tiene correo en su ficha: para entrar tendrá que registrarse en la zona de hermanos o puedes añadirle el correo editando la ficha.</p>
-                        @elseif ($rolGestion)
-                            <p class="small text-muted mb-0 mt-2">Entra con {{ $hermano->email }} en la zona de hermanos y pulsa «Ir a la gestión».</p>
+                        @if ($usuarioGestion)
+                            <p class="small text-muted mb-0 mt-2">
+                                @if ($usuarioGestion->email)
+                                    Entra con {{ $usuarioGestion->email }} y su contraseña.
+                                @elseif ($hermano->email)
+                                    Entra con {{ $hermano->email }} en la zona de hermanos y pulsa «Ir a la gestión».
+                                @else
+                                    <span class="text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>No tiene correo para entrar.</span>
+                                @endif
+                                <a href="{{ route('usuarios.edit', $usuarioGestion->id) }}">Cambiar correo o contraseña</a>
+                            </p>
+                        @elseif (! $hermano->baja)
+                            <p class="small text-muted mb-0 mt-2">Para darle acceso indica una contraseña. Si dejas el correo vacío se usa el de su ficha.</p>
                         @endif
                     </div>
                 </div>

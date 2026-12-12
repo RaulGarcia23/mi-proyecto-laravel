@@ -177,14 +177,14 @@ class CorreccionesTest extends TestCase
         $causa = CausaBaja::query()->create(['nombre' => 'Voluntaria']);
         $tesorero = Hermano::factory()->create();
         $this->entrarComo('admin');
-        $this->post('/usuarios/hermano', ['hermano_id' => $tesorero->id, 'rol' => 'tesoreria'])->assertSessionHas('ok');
+        $this->post('/usuarios/hermano', ['hermano_id' => $tesorero->id, 'rol' => 'tesoreria', 'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345'])->assertSessionHas('ok');
 
         $this->post("/hermanos/{$tesorero->id}/baja", ['fecha_baja' => now()->toDateString(), 'causa_baja_id' => $causa->id])
             ->assertSessionHas('ok', 'Hermano dado de baja. También se le ha quitado el acceso a la gestión.');
         $this->assertSame(0, User::query()->where('hermano_id', $tesorero->id)->count());
 
         $presidente = Hermano::factory()->create();
-        $this->post('/usuarios/hermano', ['hermano_id' => $presidente->id, 'rol' => 'admin'])->assertSessionHas('ok');
+        $this->post('/usuarios/hermano', ['hermano_id' => $presidente->id, 'rol' => 'admin', 'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345'])->assertSessionHas('ok');
         User::query()->whereNull('hermano_id')->delete();
         $this->actingAs(User::query()->where('hermano_id', $presidente->id)->sole(), 'web');
         $this->post("/hermanos/{$presidente->id}/baja", ['fecha_baja' => now()->toDateString(), 'causa_baja_id' => $causa->id])->assertSessionHas('error');

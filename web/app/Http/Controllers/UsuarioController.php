@@ -9,6 +9,7 @@ use App\Services\UsuarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class UsuarioController extends Controller
@@ -56,11 +57,13 @@ class UsuarioController extends Controller
         $datos = $request->validate([
             'hermano_id' => ['required', 'integer', 'exists:hermanos,id'],
             'rol' => ['nullable', Rule::in(array_keys(UsuarioService::ROLES))],
-        ], ['hermano_id.required' => 'Elige un hermano de la lista.'], ['hermano_id' => 'hermano']);
+            'email' => ['nullable', 'email:rfc', 'max:255'],
+            'password' => ['nullable', 'confirmed', Password::defaults()],
+        ], ['hermano_id.required' => 'Elige un hermano de la lista.'], ['hermano_id' => 'hermano', 'email' => 'correo', 'password' => 'contraseña']);
 
         $hermano = $hermanos->obtener((int) $datos['hermano_id']);
         $rol = $datos['rol'] ?? null;
-        $this->usuarios->asignarRolAHermano($hermano, $rol, $request->user());
+        $this->usuarios->asignarRolAHermano($hermano, $rol, $request->user(), $datos['email'] ?? null, $datos['password'] ?? null);
 
         return back()->with('ok', $rol === null
             ? "{$hermano->nombre_completo} ya no tiene acceso a la gestión."

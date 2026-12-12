@@ -817,6 +817,10 @@ a.tarjeta-dato {
 
 [data-estilo="cristal"] .card:has([data-selector-hermano]) {
     overflow: visible;
+
+    &:focus-within {
+        z-index: 5;
+    }
 }
 
 .lista-seleccion {

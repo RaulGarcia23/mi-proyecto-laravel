@@ -96,6 +96,7 @@ class HermanoController extends Controller
             'cuentaPortal' => $cuenta,
             'accesosPortal' => $cuenta ? $portal->actividad($cuenta) : collect(),
             'rolGestion' => $usuarios->rolDe($usuario),
+            'usuarioGestion' => $usuario,
             'solicitudBaja' => $bajas->pendienteDe($hermano),
         ]);
     }

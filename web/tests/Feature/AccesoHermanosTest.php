@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\ConfirmarRegistroHermano;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -22,14 +23,23 @@ class AccesoHermanosTest extends TestCase
         $admin = $this->entrarComo('admin');
 
         $this->get('/usuarios')->assertOk()->assertSee('Dar acceso a la gestión a un hermano');
-        $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'tesoreria'])->assertSessionHas('ok', "{$hermano->nombre_completo} tiene ahora el rol «Tesorería».");
+        $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'tesoreria'])->assertSessionHas('error', "Indica una contraseña para crear el usuario de {$hermano->nombre_completo}.");
+        $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'tesoreria', 'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345'])->assertSessionHas('ok', "{$hermano->nombre_completo} tiene ahora el rol «Tesorería».");
         $usuario = User::query()->where('hermano_id', $hermano->id)->sole();
-        $this->assertSame([$hermano->nombre_completo, null, ['tesoreria']], [$usuario->name, $usuario->email, $usuario->getRoleNames()->all()]);
+        $this->assertSame([$hermano->nombre_completo, 'tesorero@correo.es', ['tesoreria']], [$usuario->name, $usuario->email, $usuario->getRoleNames()->all()]);
 
         $this->get("/hermanos/{$hermano->id}")->assertOk()->assertSee('Acceso a la gestión');
         $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'secretaria'])->assertSessionHas('ok');
         $this->assertSame(['secretaria'], $usuario->fresh()?->getRoleNames()->all());
         $this->assertSame(1, User::query()->where('hermano_id', $hermano->id)->count());
+        $this->assertTrue(Hash::check('Secreta12345', (string) $usuario->fresh()?->getAuthPassword()));
+
+        $this->put("/usuarios/{$usuario->id}", ['name' => $hermano->nombre_completo, 'email' => 'tesorero@correo.es', 'rol' => 'secretaria', 'password' => 'Nueva123456', 'password_confirmation' => 'Nueva123456'])->assertSessionHas('ok');
+        $this->assertTrue(Hash::check('Nueva123456', (string) $usuario->fresh()?->getAuthPassword()));
+
+        $otro = Hermano::factory()->create(['email' => 'tesorero@correo.es']);
+        $this->post('/usuarios/hermano', ['hermano_id' => $otro->id, 'rol' => 'consulta', 'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345'])
+            ->assertSessionHas('error', "El correo tesorero@correo.es ya lo usa el usuario «{$hermano->nombre_completo}». Indica otro correo.");
 
         $this->post('/logout');
         $this->actingAs(CuentaPortal::query()->create(['email' => 'tesorero@correo.es']), 'portal');
@@ -101,7 +111,7 @@ class AccesoHermanosTest extends TestCase
 
         $otro = $this->entrarComo('admin');
         $this->post('/usuarios/hermano', ['hermano_id' => $baja->id, 'rol' => 'consulta'])->assertSessionHas('error', 'No se puede dar acceso a la gestión a un hermano de baja.');
-        $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'admin'])->assertSessionHas('ok');
+        $this->post('/usuarios/hermano', ['hermano_id' => $hermano->id, 'rol' => 'admin', 'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345'])->assertSessionHas('ok');
         $otro->delete();
 
         $this->actingAs(User::query()->where('hermano_id', $hermano->id)->sole(), 'web');

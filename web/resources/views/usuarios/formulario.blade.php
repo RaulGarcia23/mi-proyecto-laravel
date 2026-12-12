@@ -21,7 +21,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="email">Correo electrónico</label>
-                    <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $usuario->email) }}" required maxlength="255" autocomplete="off">
+                    <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $usuario->email ?? $usuario->hermano?->email) }}" required maxlength="255" autocomplete="off">
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="rol">Rol</label>

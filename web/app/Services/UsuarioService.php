@@ -106,7 +106,7 @@ class UsuarioService
         return is_string($rol) ? $rol : null;
     }
 
-    public function asignarRolAHermano(Hermano $hermano, ?string $rol, User $actor): ?User
+    public function asignarRolAHermano(Hermano $hermano, ?string $rol, User $actor, ?string $email = null, ?string $password = null): ?User
     {
         $usuario = $this->deHermano($hermano);
 
@@ -131,14 +131,36 @@ class UsuarioService
                 throw new ReglaNegocioException('Debe existir al menos un administrador.');
             }
 
-            return $this->actualizar($usuario, ['name' => $hermano->nombre_completo, 'email' => $usuario->email, 'rol' => $rol], $actor);
+            $email = $this->emailLibre($email ?: ($usuario->email ?? $hermano->email), $usuario);
+
+            return $this->actualizar($usuario, ['name' => $hermano->nombre_completo, 'email' => $email, 'password' => $password, 'rol' => $rol], $actor);
         }
 
-        return DB::transaction(function () use ($hermano, $rol) {
-            $usuario = $this->usuarios->crear(['name' => $hermano->nombre_completo, 'hermano_id' => $hermano->id]);
+        if ($password === null || $password === '') {
+            throw new ReglaNegocioException('Indica una contraseña para crear el usuario de '.$hermano->nombre_completo.'.');
+        }
+
+        $email = $this->emailLibre($email ?: $hermano->email, null);
+
+        return DB::transaction(function () use ($hermano, $rol, $email, $password) {
+            $usuario = $this->usuarios->crear(['name' => $hermano->nombre_completo, 'email' => $email, 'password' => $password, 'hermano_id' => $hermano->id]);
             $this->usuarios->asignarRol($usuario, $rol);
 
             return $usuario;
         });
+    }
+
+    private function emailLibre(?string $email, ?User $usuario): ?string
+    {
+        if ($email === null || $email === '') {
+            return null;
+        }
+
+        $otro = $this->usuarios->porEmail($email);
+        if ($otro !== null && ! $otro->is($usuario)) {
+            throw new ReglaNegocioException("El correo {$email} ya lo usa el usuario «{$otro->name}». Indica otro correo.");
+        }
+
+        return $email;
     }
 }
