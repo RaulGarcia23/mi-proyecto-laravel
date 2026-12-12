@@ -165,8 +165,11 @@ Route::middleware('auth:web')->group(function () {
             Route::post('{id}/renumerar', 'renumerar')->name('renumerar');
             Route::delete('{id}/talonarios', 'eliminarTalonarios')->name('talonarios.destroy-varios');
             Route::post('{id}/entregar', 'entregarVarios')->name('entregar-varios');
+            Route::post('{id}/liquidar', 'liquidarVarios')->name('liquidar-varios');
             Route::post('{id}/ingreso', 'ingreso')->name('ingreso');
             Route::put('talonarios/{talonarioId}', 'actualizarTalonario')->whereNumber('talonarioId')->name('talonarios.update');
+            Route::post('talonarios/{talonarioId}/repartir', 'repartir')->whereNumber('talonarioId')->name('repartir');
+            Route::post('talonarios/{talonarioId}/juntar', 'juntar')->whereNumber('talonarioId')->name('juntar');
             Route::delete('talonarios/{talonarioId}', 'eliminarTalonario')->whereNumber('talonarioId')->name('talonarios.destroy');
             Route::post('talonarios/{talonarioId}/entregar', 'entregar')->whereNumber('talonarioId')->name('entregar');
             Route::post('talonarios/{talonarioId}/liquidar', 'liquidar')->whereNumber('talonarioId')->name('liquidar');

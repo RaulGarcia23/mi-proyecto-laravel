@@ -143,7 +143,7 @@ class CorreccionesTest extends TestCase
         $this->post("/loteria/talonarios/{$talonario->id}/deshacer-liquidacion")->assertSessionHas('ok');
         $talonario->refresh();
         $this->assertSame([0, '0.00', null, $hermano->id], [$talonario->devueltas, $talonario->liquidado, $talonario->fecha_liquidacion, $talonario->hermano_id]);
-        $this->post("/loteria/talonarios/{$talonario->id}/deshacer-liquidacion")->assertSessionHas('error', 'Este talonario no está liquidado.');
+        $this->post("/loteria/talonarios/{$talonario->id}/deshacer-liquidacion")->assertSessionHas('error', 'Esta serie no está liquidada.');
     }
 
     public function test_recuperar_lo_descartado(): void

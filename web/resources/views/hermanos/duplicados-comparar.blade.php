@@ -82,7 +82,7 @@
         <div class="card">
             <div class="card-body d-flex flex-wrap align-items-center gap-3">
                 <div class="small text-muted flex-grow-1" style="min-width: 260px">
-                    Recibos, papeletas, asistencias, cargos, talonarios y túnicas pasan a la ficha que se conserva. Si las dos tienen recibo del mismo año, se queda el cobrado.
+                    Recibos, papeletas, asistencias, cargos, series de lotería y túnicas pasan a la ficha que se conserva. Si las dos tienen recibo del mismo año, se queda el cobrado.
                     La otra ficha se elimina; sus datos quedan en el historial.
                 </div>
                 <div class="form-check mb-0">

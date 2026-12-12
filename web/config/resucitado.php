@@ -4,7 +4,7 @@ return [
 
     'nombre' => env('APP_NAME', 'Hermandad del Resucitado'),
 
-    'nombre_oficial' => env('HERMANDAD_NOMBRE_OFICIAL', 'Grupo Parroquial, Hermandad Sacramental de Cristo Salvador Resucitado y Ntra. Sra. del Alba y Rocío'),
+    'nombre_oficial' => env('HERMANDAD_NOMBRE_OFICIAL', 'Grupo Parroquial, Hermandad de Cristo Salvador Resucitado y Ntra. Sra. del Alba y Rocío'),
 
     'localidad' => env('HERMANDAD_LOCALIDAD', 'Alcalá la Real'),
 

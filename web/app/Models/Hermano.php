@@ -67,10 +67,11 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Table('hermanos')]
 #[Fillable([
     'numero', 'nombre', 'apellido1', 'apellido2', 'dni', 'sexo', 'fecha_nacimiento',
-    'email', 'telefono', 'domicilio', 'codigo_postal', 'localidad', 'provincia',
+    'email', 'telefono', 'telefono_fijo', 'domicilio', 'codigo_postal', 'localidad', 'provincia',
     'cabeza_familia', 'entidad_pago_id', 'iban', 'bic', 'titular_dni', 'titular_nombre', 'fecha_mandato',
     'costalero', 'trono_id', 'altura_cm', 'trabajadera', 'puesto_costalero', 'anio_alta_id', 'fecha_alta', 'observaciones',
     'consentimiento_fecha', 'consentimiento_imagen', 'consentimiento_comunicaciones',
+    'bautismo_parroquia', 'bautismo_fecha', 'bautismo_libro', 'bautismo_folio', 'bautismo_numero',
 ])]
 class Hermano extends Model
 {
@@ -98,6 +99,7 @@ class Hermano extends Model
             'fecha_alta' => 'date',
             'fecha_baja' => 'date',
             'fecha_mandato' => 'date',
+            'bautismo_fecha' => 'date',
             'altura_cm' => 'integer',
             'trabajadera' => 'integer',
             'consentimiento_fecha' => 'date',

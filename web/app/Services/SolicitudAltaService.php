@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\DAO\Contracts\CuentaPortalDaoInterface;
 use App\DAO\Contracts\SolicitudAltaDaoInterface;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Hermano;
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\Collection;
 
 class SolicitudAltaService
 {
-    public function __construct(private readonly SolicitudAltaDaoInterface $altas) {}
+    public function __construct(
+        private readonly SolicitudAltaDaoInterface $altas,
+        private readonly CuentaPortalDaoInterface $cuentas,
+    ) {}
 
     /** @param array<string, mixed> $datos */
     public function registrar(array $datos, ?string $ip): SolicitudAlta
@@ -72,10 +76,19 @@ class SolicitudAltaService
             'fecha_nacimiento' => $solicitud->fecha_nacimiento,
             'email' => $solicitud->email,
             'telefono' => $solicitud->telefono,
+            'telefono_fijo' => $solicitud->telefono_fijo,
             'domicilio' => $solicitud->domicilio,
             'codigo_postal' => $solicitud->codigo_postal,
             'localidad' => $solicitud->localidad,
             'provincia' => $solicitud->provincia,
+            'bautismo_parroquia' => $solicitud->bautismo_parroquia,
+            'bautismo_fecha' => $solicitud->bautismo_fecha,
+            'bautismo_libro' => $solicitud->bautismo_libro,
+            'bautismo_folio' => $solicitud->bautismo_folio,
+            'bautismo_numero' => $solicitud->bautismo_numero,
+            'iban' => $solicitud->iban,
+            'titular_nombre' => $solicitud->titular_nombre,
+            'fecha_mandato' => $solicitud->iban ? $solicitud->created_at : null,
             'consentimiento_fecha' => $solicitud->created_at,
             'consentimiento_imagen' => $solicitud->consentimiento_imagen,
             'consentimiento_comunicaciones' => $solicitud->consentimiento_comunicaciones,
@@ -87,7 +100,24 @@ class SolicitudAltaService
     {
         $solicitud = $this->altas->buscarPorId($id);
         if ($solicitud instanceof SolicitudAlta && $solicitud->estado === 'pendiente') {
-            $this->altas->actualizar($solicitud, ['estado' => 'alta', 'hermano_id' => $hermano->id]);
+            $this->crearCuentaPortal($solicitud, $hermano);
+            $this->altas->actualizar($solicitud, ['estado' => 'alta', 'hermano_id' => $hermano->id, 'password' => null]);
+        }
+    }
+
+    private function crearCuentaPortal(SolicitudAlta $solicitud, Hermano $hermano): void
+    {
+        $password = $solicitud->getAttributes()['password'] ?? null;
+        if (! is_string($password) || $password === '' || ! $hermano->email) {
+            return;
+        }
+
+        $email = PortalService::normalizarEmail($hermano->email);
+        $cuenta = $this->cuentas->buscarPorEmail($email);
+        if ($cuenta === null) {
+            $this->cuentas->crear(['email' => $email, 'password' => $password]);
+        } elseif ($cuenta->password === null) {
+            $this->cuentas->actualizar($cuenta, ['password' => $password]);
         }
     }
 

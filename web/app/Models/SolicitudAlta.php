@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,12 +19,20 @@ use Illuminate\Support\Carbon;
  * @property Carbon $fecha_nacimiento
  * @property string|null $email
  * @property string|null $telefono
+ * @property string|null $telefono_fijo
  * @property string $domicilio
  * @property string|null $codigo_postal
  * @property string $localidad
  * @property string $provincia
  * @property string|null $tutor
  * @property string|null $observaciones
+ * @property string|null $bautismo_parroquia
+ * @property Carbon|null $bautismo_fecha
+ * @property string|null $bautismo_libro
+ * @property string|null $bautismo_folio
+ * @property string|null $bautismo_numero
+ * @property string|null $iban
+ * @property string|null $titular_nombre
  * @property bool $consentimiento_imagen
  * @property bool $consentimiento_comunicaciones
  * @property string|null $ip
@@ -34,10 +43,13 @@ use Illuminate\Support\Carbon;
  */
 #[Table('solicitudes_alta')]
 #[Fillable([
-    'nombre', 'apellido1', 'apellido2', 'dni', 'sexo', 'fecha_nacimiento', 'email', 'telefono', 'domicilio',
+    'nombre', 'apellido1', 'apellido2', 'dni', 'sexo', 'fecha_nacimiento', 'email', 'telefono', 'telefono_fijo', 'domicilio',
     'codigo_postal', 'localidad', 'provincia', 'tutor', 'observaciones', 'consentimiento_imagen',
     'consentimiento_comunicaciones', 'ip', 'estado', 'hermano_id',
+    'bautismo_parroquia', 'bautismo_fecha', 'bautismo_libro', 'bautismo_folio', 'bautismo_numero',
+    'iban', 'titular_nombre', 'password',
 ])]
+#[Hidden(['password'])]
 class SolicitudAlta extends Model
 {
     public const ESTADOS = [
@@ -54,6 +66,8 @@ class SolicitudAlta extends Model
     {
         return [
             'fecha_nacimiento' => 'date',
+            'bautismo_fecha' => 'date',
+            'password' => 'hashed',
             'consentimiento_imagen' => 'boolean',
             'consentimiento_comunicaciones' => 'boolean',
         ];

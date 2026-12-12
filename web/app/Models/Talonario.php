@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -55,6 +56,17 @@ class Talonario extends Model
     public function nombreResponsable(): ?string
     {
         return $this->hermano->nombre_completo ?? $this->responsable;
+    }
+
+    public function clavePersona(): ?string
+    {
+        if ($this->hermano_id !== null) {
+            return 'h'.$this->hermano_id;
+        }
+
+        $nombre = trim((string) $this->responsable);
+
+        return $nombre === '' ? null : 'r'.Str::lower(Str::ascii($nombre));
     }
 
     public function entregado(): bool

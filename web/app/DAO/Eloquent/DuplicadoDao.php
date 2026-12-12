@@ -16,7 +16,7 @@ class DuplicadoDao implements DuplicadoDaoInterface
         'solicitudes_papeleta' => 'Solicitudes de papeleta',
         'reunion_asistentes' => 'Asistencias a reuniones',
         'junta_directiva' => 'Cargos en la junta',
-        'talonarios' => 'Talonarios de lotería',
+        'talonarios' => 'Series de lotería',
         'prestamos_tunica' => 'Préstamos de túnica',
         'donativos' => 'Donativos',
     ];

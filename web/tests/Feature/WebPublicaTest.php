@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CuentaPortal;
 use App\Models\Enser;
 use App\Models\Evento;
 use App\Models\Hermano;
@@ -11,6 +12,7 @@ use App\Models\SolicitudAlta;
 use App\Models\Titular;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -182,14 +184,19 @@ class WebPublicaTest extends TestCase
     {
         $anio = $this->anioActualConImporte();
         $datos = [
-            'nombre' => 'Lucía', 'apellido1' => 'Moreno', 'sexo' => 'M', 'fecha_nacimiento' => now()->subYears(30)->toDateString(),
-            'email' => 'Lucia@Correo.es', 'domicilio' => 'C/ Llana 3', 'localidad' => 'Alcalá la Real', 'provincia' => 'Jaén',
+            'nombre' => 'Lucía', 'apellido1' => 'Moreno', 'apellido2' => 'Ruiz', 'sexo' => 'M', 'fecha_nacimiento' => now()->subYears(30)->toDateString(),
+            'dni' => '12345678Z', 'email' => 'Lucia@Correo.es', 'telefono' => '600111222', 'domicilio' => 'C/ Llana 3', 'codigo_postal' => '23680',
+            'localidad' => 'Alcalá la Real', 'provincia' => 'Jaén',
+            'bautismo_parroquia' => 'Santo Domingo', 'bautismo_fecha' => now()->subYears(29)->toDateString(), 'bautismo_libro' => '12', 'bautismo_folio' => '34', 'bautismo_numero' => '56',
+            'password' => 'Secreta12345', 'password_confirmation' => 'Secreta12345',
             'consentimiento_comunicaciones' => '1',
         ];
 
-        $this->get('/hazte-hermano')->assertOk()->assertSee('política de privacidad');
+        $this->get('/hazte-hermano')->assertOk()->assertSee('política de privacidad')->assertSee('Repite la contraseña');
         $this->post('/hazte-hermano', $datos)->assertSessionHasErrors('acepto_privacidad');
-        $this->post('/hazte-hermano', ['fecha_nacimiento' => now()->subYears(8)->toDateString()] + $datos + ['acepto_privacidad' => '1'])->assertSessionHasErrors('tutor');
+        $this->post('/hazte-hermano', ['bautismo_libro' => '', 'password_confirmation' => 'otra', 'iban' => 'ES9121000418450200051332'] + $datos + ['acepto_privacidad' => '1'])
+            ->assertSessionHasErrors(['bautismo_libro', 'password', 'titular_nombre']);
+        $this->post('/hazte-hermano', ['fecha_nacimiento' => now()->subYears(8)->toDateString(), 'dni' => ''] + $datos + ['acepto_privacidad' => '1'])->assertSessionHasErrors('tutor')->assertSessionDoesntHaveErrors('dni');
         $this->post('/hazte-hermano', $datos + ['acepto_privacidad' => '1', 'web' => 'http://spam.example'])->assertRedirect(route('web.alta.enviada'));
         $this->assertSame(0, SolicitudAlta::query()->count());
 
@@ -204,15 +211,21 @@ class WebPublicaTest extends TestCase
         $this->entrarComo('secretaria');
         $this->get('/gestion')->assertSee('2 solicitudes de alta recibidas por la web');
         $this->get('/hermanos/solicitudes-alta')->assertOk()->assertSee('Lucía Moreno');
-        $this->get("/hermanos/nuevo?solicitud={$solicitud->id}")->assertOk()->assertSee('value="Lucía"', false)->assertSee('solicitud_alta_id', false);
+        $this->get("/hermanos/nuevo?solicitud={$solicitud->id}")->assertOk()->assertSee('value="Lucía"', false)->assertSee('solicitud_alta_id', false)->assertSee('value="Santo Domingo"', false);
+        $this->assertNull(CuentaPortal::query()->where('email', 'lucia@correo.es')->first());
 
         $this->post('/hermanos', [
             'nombre' => 'Lucía', 'apellido1' => 'Moreno', 'sexo' => 'M', 'fecha_nacimiento' => $solicitud->fecha_nacimiento->toDateString(),
             'email' => 'lucia@correo.es', 'domicilio' => 'C/ Llana 3', 'localidad' => 'Alcalá la Real', 'provincia' => 'Jaén',
+            'bautismo_parroquia' => 'Santo Domingo', 'bautismo_libro' => '12',
             'anio_alta_id' => $anio->id, 'solicitud_alta_id' => $solicitud->id,
         ])->assertRedirect();
         $hermano = Hermano::query()->where('email', 'lucia@correo.es')->sole();
-        $this->assertSame(['alta', $hermano->id], [$solicitud->fresh()?->estado, $solicitud->fresh()?->hermano_id]);
+        $this->assertSame(['alta', $hermano->id, null], [$solicitud->fresh()?->estado, $solicitud->fresh()?->hermano_id, $solicitud->fresh()?->getAttributes()['password']]);
+        $this->assertSame(['Santo Domingo', '12'], [$hermano->bautismo_parroquia, $hermano->bautismo_libro]);
+        $cuenta = CuentaPortal::query()->where('email', 'lucia@correo.es')->sole();
+        $this->assertTrue(Hash::check('Secreta12345', (string) $cuenta->password));
+        $this->get("/hermanos/{$hermano->id}/solicitud")->assertOk()->assertHeader('content-type', 'application/pdf');
 
         $this->post("/hermanos/solicitudes-alta/{$otra->id}/descartar")->assertSessionHas('ok');
         $this->post("/hermanos/solicitudes-alta/{$otra->id}/descartar")->assertSessionHas('error');

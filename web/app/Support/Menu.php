@@ -42,7 +42,7 @@ final class Menu
             ['ruta' => 'tesoreria.movimientos.index', 'patron' => 'tesoreria.movimientos.*', 'icono' => 'journal-text', 'texto' => 'Ingresos y gastos', 'permiso' => 'tesoreria.ver', 'claves' => 'facturas movimientos gastos ingresos'],
             ['ruta' => 'tesoreria.presupuesto', 'patron' => 'tesoreria.presupuesto*', 'icono' => 'clipboard-data', 'texto' => 'Presupuesto', 'permiso' => 'tesoreria.ver', 'claves' => 'previsto real cabildo de cuentas partidas'],
             ['ruta' => 'tesoreria.movimientos.create', 'patron' => 'tesoreria.movimientos.create', 'icono' => 'plus-circle', 'texto' => 'Registrar gasto o ingreso', 'permiso' => 'tesoreria.editar', 'claves' => 'nueva factura nuevo gasto', 'oculto' => true],
-            ['ruta' => 'loteria.index', 'patron' => 'loteria.*', 'icono' => 'ticket', 'texto' => 'Lotería', 'permiso' => 'loteria.ver', 'claves' => 'navidad talonarios participaciones decimos'],
+            ['ruta' => 'loteria.index', 'patron' => 'loteria.*', 'icono' => 'ticket', 'texto' => 'Lotería', 'permiso' => 'loteria.ver', 'claves' => 'navidad series decimos talonarios participaciones'],
             ['seccion' => 'Web pública'],
             ['ruta' => 'contenido.noticias.index', 'patron' => 'contenido.noticias.*', 'icono' => 'newspaper', 'texto' => 'Noticias', 'permiso' => 'web.editar', 'claves' => 'publicar portada pagina web avisos'],
             ['ruta' => 'contenido.titulares.index', 'patron' => 'contenido.titulares.*', 'icono' => 'stars', 'texto' => 'Titulares', 'permiso' => 'web.editar', 'claves' => 'imagenes cristo virgen imagineria web'],

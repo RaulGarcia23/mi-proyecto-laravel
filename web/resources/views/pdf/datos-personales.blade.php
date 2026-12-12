@@ -68,7 +68,7 @@
         <h2>Lotería</h2>
         <table>
             @foreach ($talonarios as $talonario)
-                <tr><td>{{ $talonario->sorteo->nombre }}</td><td>Talonario {{ $talonario->numero }}</td><td class="derecha">@euros($talonario->liquidado)</td></tr>
+                <tr><td>{{ $talonario->sorteo->nombre }}</td><td>Serie {{ $talonario->numero }}</td><td class="derecha">@euros($talonario->liquidado)</td></tr>
             @endforeach
         </table>
     @endif

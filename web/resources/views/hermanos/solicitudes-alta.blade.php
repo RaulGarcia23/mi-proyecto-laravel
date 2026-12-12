@@ -49,10 +49,13 @@
                         <td>
                             <span class="fw-semibold">{{ $solicitud->nombreCompleto() }}</span>
                             <div class="small text-muted">{{ $solicitud->edad() }} años{{ $solicitud->dni ? ' · '.$solicitud->dni : '' }}{{ $solicitud->tutor ? ' · autoriza '.$solicitud->tutor : '' }}</div>
+                            @if ($solicitud->bautismo_parroquia)
+                                <div class="small text-muted">Bautizado/a en {{ $solicitud->bautismo_parroquia }} el {{ $solicitud->bautismo_fecha?->format('d/m/Y') }} · libro {{ $solicitud->bautismo_libro }}, folio {{ $solicitud->bautismo_folio }}, nº {{ $solicitud->bautismo_numero }}</div>
+                            @endif
                             @if ($solicitud->observaciones)<div class="small fst-italic">«{{ $solicitud->observaciones }}»</div>@endif
                         </td>
-                        <td class="small">{{ $solicitud->email }}<div>{{ $solicitud->telefono }}</div></td>
-                        <td class="small">{{ $solicitud->domicilio }}<div class="text-muted">{{ trim($solicitud->codigo_postal.' '.$solicitud->localidad) }}</div></td>
+                        <td class="small">{{ $solicitud->email }}<div>{{ $solicitud->telefono }}</div>@if ($solicitud->telefono_fijo)<div>{{ $solicitud->telefono_fijo }} (fijo)</div>@endif</td>
+                        <td class="small">{{ $solicitud->domicilio }}<div class="text-muted">{{ trim($solicitud->codigo_postal.' '.$solicitud->localidad) }}</div>@if ($solicitud->iban)<div class="text-muted font-monospace">{{ \App\Support\Iban::ocultar($solicitud->iban) }}</div>@endif</td>
                         <td class="small text-nowrap">{{ $solicitud->created_at?->format('d/m/Y H:i') }}</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('hermanos.create', ['solicitud' => $solicitud->id]) }}" class="btn btn-sm btn-primary"><i class="bi bi-person-plus me-1"></i> Dar de alta</a>

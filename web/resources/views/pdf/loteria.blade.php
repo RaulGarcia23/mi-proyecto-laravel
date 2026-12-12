@@ -1,12 +1,12 @@
 @extends('pdf.layout')
 
 @section('titulo', $sorteo->nombre)
-@section('subtitulo', ($sorteo->numeros ? 'Nº '.$sorteo->numeros.' · ' : '').\App\Support\Moneda::formatear($sorteo->precio).' la participación')
+@section('subtitulo', ($sorteo->numeros ? 'Nº '.$sorteo->numeros.' · ' : '').\App\Support\Moneda::formatear($sorteo->precio).' el décimo')
 
 @section('contenido')
     @php($precio = (float) $sorteo->precio)
     <table>
-        <thead><tr><th>Talonario</th><th class="centro">Part.</th><th>Lo lleva</th><th>Entrega</th><th class="centro">Devueltas</th><th class="derecha">A liquidar</th><th class="derecha">Liquidado</th><th style="width: 18%">Firma</th></tr></thead>
+        <thead><tr><th>Serie</th><th class="centro">Déc.</th><th>Lo lleva</th><th>Entrega</th><th class="centro">Devueltos</th><th class="derecha">A liquidar</th><th class="derecha">Liquidado</th><th style="width: 18%">Firma</th></tr></thead>
         <tbody>
         @foreach ($sorteo->talonarios as $talonario)
             <tr>
@@ -21,7 +21,7 @@
             </tr>
         @endforeach
         <tr class="total">
-            <td colspan="5">Total · {{ $resumen['vendidas'] }} participaciones vendidas · beneficio @euros($resumen['beneficio'])</td>
+            <td colspan="5">Total · {{ $resumen['vendidas'] }} décimos vendidos · beneficio @euros($resumen['beneficio'])</td>
             <td class="derecha">@euros($resumen['a_liquidar'])</td>
             <td class="derecha">@euros($resumen['liquidado'])</td>
             <td></td>

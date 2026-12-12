@@ -13,7 +13,7 @@
         <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-printer me-1"></i> Impresos</button>
         <ul class="dropdown-menu dropdown-menu-end">
             <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modal-fichas"><i class="bi bi-files me-2"></i>Fichas desde–hasta nº…</button></li>
-            <li><a class="dropdown-item" target="_blank" href="{{ route('hermanos.solicitud') }}"><i class="bi bi-file-earmark-text me-2"></i>Solicitud de alta en blanco</a></li>
+            <li><a class="dropdown-item" target="_blank" href="{{ route('hermanos.solicitud') }}"><i class="bi bi-file-earmark-text me-2"></i>Hoja de alta en blanco</a></li>
             <li><a class="dropdown-item" target="_blank" href="{{ route('hermanos.libro-registro') }}"><i class="bi bi-journal-bookmark me-2"></i>Libro registro de hermanos</a></li>
         </ul>
     </div>

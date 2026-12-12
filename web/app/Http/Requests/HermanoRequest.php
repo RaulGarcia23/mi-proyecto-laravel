@@ -48,6 +48,7 @@ class HermanoRequest extends FormRequest
             'fecha_nacimiento' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
             'email' => ['nullable', 'email:rfc', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\s().-]{6,20}$/'],
+            'telefono_fijo' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\s().-]{6,20}$/'],
             'domicilio' => ['required', 'string', 'max:255'],
             'codigo_postal' => ['nullable', 'digits:5'],
             'localidad' => ['required', 'string', 'max:100'],
@@ -70,6 +71,11 @@ class HermanoRequest extends FormRequest
             'anio_alta_id' => ['required', 'integer', 'exists:anios_cofrades,id'],
             'fecha_alta' => ['nullable', 'date', 'before_or_equal:today'],
             'observaciones' => ['nullable', 'string', 'max:5000'],
+            'bautismo_parroquia' => ['nullable', 'string', 'max:150'],
+            'bautismo_fecha' => ['nullable', 'date', 'before_or_equal:today', 'after:1900-01-01'],
+            'bautismo_libro' => ['nullable', 'string', 'max:20'],
+            'bautismo_folio' => ['nullable', 'string', 'max:20'],
+            'bautismo_numero' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -95,6 +101,12 @@ class HermanoRequest extends FormRequest
             'consentimiento_fecha' => 'fecha del consentimiento',
             'anio_alta_id' => 'año cofrade de alta',
             'fecha_alta' => 'fecha de alta',
+            'telefono_fijo' => 'teléfono fijo',
+            'bautismo_parroquia' => 'parroquia de bautismo',
+            'bautismo_fecha' => 'fecha de bautismo',
+            'bautismo_libro' => 'libro',
+            'bautismo_folio' => 'folio',
+            'bautismo_numero' => 'número de la partida',
         ];
     }
 
@@ -110,6 +122,7 @@ class HermanoRequest extends FormRequest
         return [
             'trono_id.required_if' => 'Indica el trono del costalero.',
             'telefono.regex' => 'El teléfono no tiene un formato válido.',
+            'telefono_fijo.regex' => 'El teléfono fijo no tiene un formato válido.',
             'bic.regex' => 'El BIC no tiene un formato válido.',
         ];
     }

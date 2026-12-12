@@ -7,7 +7,7 @@
 
 @section('acciones')
     @if ($sorteo->exists)
-        <form method="post" action="{{ route('loteria.destroy', $sorteo->id) }}" data-confirmar="¿Eliminar el sorteo y todos sus talonarios?">
+        <form method="post" action="{{ route('loteria.destroy', $sorteo->id) }}" data-confirmar="¿Eliminar el sorteo y todas sus series?">
             @csrf
             @method('delete')
             <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i> Eliminar</button>
@@ -36,14 +36,14 @@
                     <input class="form-control font-monospace" id="numeros" name="numeros" maxlength="100" value="{{ old('numeros', $sorteo->numeros) }}" placeholder="12345">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label" for="precio">Precio de la participación (€)</label>
+                    <label class="form-label" for="precio">Precio del décimo (€)</label>
                     <input type="number" step="0.01" min="0.5" class="form-control @error('precio') is-invalid @enderror" id="precio" name="precio" required value="{{ old('precio', $sorteo->precio) }}">
                     @error('precio')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="donativo">De ello, donativo (€)</label>
                     <input type="number" step="0.01" min="0" class="form-control @error('donativo') is-invalid @enderror" id="donativo" name="donativo" required value="{{ old('donativo', $sorteo->donativo) }}">
-                    <div class="form-text">Lo que gana la hermandad por participación.</div>
+                    <div class="form-text">Lo que gana la hermandad por décimo.</div>
                     @error('donativo')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12">
@@ -52,14 +52,14 @@
                 </div>
                 @if ($sorteo->exists)
                     <div class="col-md-4">
-                        <label class="form-label" for="talonarios">Número de talonarios</label>
-                        <input type="number" min="0" max="1000" class="form-control @error('talonarios') is-invalid @enderror" id="talonarios" name="talonarios" value="{{ old('talonarios', $sorteo->talonarios->count()) }}">
+                        <label class="form-label" for="talonarios">Número de series</label>
+                        <input type="number" min="0" max="1000" class="form-control @error('talonarios') is-invalid @enderror" id="talonarios" name="talonarios" value="{{ old('talonarios', $sorteo->talonarios->unique('numero')->count()) }}">
                         @error('talonarios')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-8 form-text align-self-center">
-                        Si pones menos, se quitan los últimos (los de número más alto), siempre que no estén entregados.
-                        Si pones más, se añaden al final con las mismas participaciones que el último.
-                        Para quitar talonarios sueltos, márcalos en la lista del sorteo y pulsa «Eliminar marcados».
+                        Si pones menos, se quitan las últimas (las de número más alto), siempre que no estén entregadas.
+                        Si pones más, se añaden al final con los mismos décimos que la última.
+                        Para quitar series sueltas, márcalas en la lista del sorteo y pulsa «Eliminar marcadas».
                     </div>
                 @endif
                 <div class="col-12 d-flex gap-2">

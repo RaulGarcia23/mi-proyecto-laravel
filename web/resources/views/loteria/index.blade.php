@@ -12,11 +12,11 @@
     <div class="card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Sorteo</th><th>Fecha</th><th class="text-center">Talonarios</th><th class="text-end">Participaciones</th><th class="text-end">Liquidado</th><th></th></tr></thead>
+                <thead><tr><th>Sorteo</th><th>Fecha</th><th class="text-center">Series</th><th class="text-end">Décimos</th><th class="text-end">Liquidado</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($sorteos as $sorteo)
                     <tr>
-                        <td><a href="{{ route('loteria.show', $sorteo->id) }}" class="fw-semibold text-body">{{ $sorteo->nombre }}</a><div class="small text-muted">{{ $sorteo->numeros ? 'Nº '.$sorteo->numeros.' · ' : '' }}@euros($sorteo->precio) la participación</div></td>
+                        <td><a href="{{ route('loteria.show', $sorteo->id) }}" class="fw-semibold text-body">{{ $sorteo->nombre }}</a><div class="small text-muted">{{ $sorteo->numeros ? 'Nº '.$sorteo->numeros.' · ' : '' }}@euros($sorteo->precio) el décimo</div></td>
                         <td>{{ $sorteo->fecha_sorteo?->format('d/m/Y') ?? '—' }}</td>
                         <td class="text-center"><span class="badge text-bg-primary">{{ $sorteo->getAttribute('talonarios_count') }}</span></td>
                         <td class="text-end">{{ (int) $sorteo->getAttribute('talonarios_sum_participaciones') }}</td>

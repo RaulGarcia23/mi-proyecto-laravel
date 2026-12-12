@@ -72,12 +72,17 @@
                             <input type="tel" class="form-control @error('telefono') is-invalid @enderror" id="telefono" name="telefono" value="{{ old('telefono', $hermano->telefono) }}" maxlength="20">
                             @error('telefono')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-3">
+                            <label class="form-label" for="telefono_fijo">Teléfono fijo</label>
+                            <input type="tel" class="form-control @error('telefono_fijo') is-invalid @enderror" id="telefono_fijo" name="telefono_fijo" value="{{ old('telefono_fijo', $hermano->telefono_fijo) }}" maxlength="20">
+                            @error('telefono_fijo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-9">
                             <label class="form-label" for="email">Correo electrónico</label>
                             <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $hermano->email) }}" maxlength="255">
                             @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <label class="form-label" for="cabeza_familia">Cabeza de familia</label>
                             <input class="form-control @error('cabeza_familia') is-invalid @enderror" id="cabeza_familia" name="cabeza_familia" list="lista-cabezas" value="{{ old('cabeza_familia', $hermano->cabeza_familia) }}" maxlength="255">
                             <datalist id="lista-cabezas">
@@ -113,6 +118,29 @@
                             <input class="form-control @error('provincia') is-invalid @enderror" id="provincia" name="provincia" value="{{ old('provincia', $hermano->provincia) }}" required maxlength="100">
                             @error('provincia')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header fw-semibold"><i class="bi bi-droplet me-1"></i> Bautismo</div>
+                    <div class="card-body row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="bautismo_parroquia">Bautizado/a en</label>
+                            <input class="form-control @error('bautismo_parroquia') is-invalid @enderror" id="bautismo_parroquia" name="bautismo_parroquia" value="{{ old('bautismo_parroquia', $hermano->bautismo_parroquia) }}" maxlength="150" placeholder="Parroquia y localidad">
+                            @error('bautismo_parroquia')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="bautismo_fecha">El día</label>
+                            <input type="date" class="form-control @error('bautismo_fecha') is-invalid @enderror" id="bautismo_fecha" name="bautismo_fecha" value="{{ old('bautismo_fecha', $hermano->bautismo_fecha?->format('Y-m-d')) }}">
+                            @error('bautismo_fecha')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        @foreach (['bautismo_libro' => 'Libro', 'bautismo_folio' => 'Folio', 'bautismo_numero' => 'Número'] as $campo => $texto)
+                            <div class="col-md-4">
+                                <label class="form-label" for="{{ $campo }}">{{ $texto }}</label>
+                                <input class="form-control @error($campo) is-invalid @enderror" id="{{ $campo }}" name="{{ $campo }}" value="{{ old($campo, $hermano->{$campo}) }}" maxlength="20">
+                                @error($campo)<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        @endforeach
                     </div>
                 </div>
 

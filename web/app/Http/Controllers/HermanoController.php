@@ -138,8 +138,7 @@ class HermanoController extends Controller
 
         return $exportador->pdfEnLinea('pdf.solicitud-alta', [
             'hermano' => $hermano,
-            'tronos' => $this->selectores->tronos()->pluck('nombre')->all(),
-        ], 'solicitud alta'.($hermano ? " {$hermano->numero}" : ''));
+        ], 'alta de hermano'.($hermano ? " {$hermano->numero}" : ''));
     }
 
     public function edit(int $id): View

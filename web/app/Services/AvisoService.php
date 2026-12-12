@@ -128,7 +128,7 @@ class AvisoService
             $pendientes = $this->loteria->talonariosSinLiquidar()
                 ->filter(fn (Talonario $t) => $t->sorteo->fecha_sorteo === null || $t->sorteo->fecha_sorteo->lte(Carbon::today()->addDays(15)));
             if ($pendientes->isNotEmpty()) {
-                $avisos[] = $this->aviso('warning', 'ticket', $this->plural($pendientes->count(), 'talonario de lotería', 'talonarios de lotería').' sin liquidar.', route('loteria.show', $pendientes->first()->sorteo_loteria_id));
+                $avisos[] = $this->aviso('warning', 'ticket', $this->plural($pendientes->count(), 'serie de lotería', 'series de lotería').' sin liquidar.', route('loteria.show', $pendientes->first()->sorteo_loteria_id));
             }
         }
 

@@ -7,7 +7,7 @@
 
 @section('acciones')
     <a href="{{ route('hermanos.ficha', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i> Ficha PDF</a>
-    <a href="{{ route('hermanos.solicitud.hermano', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Impreso de alta relleno, para firmar"><i class="bi bi-file-earmark-text me-1"></i> Solicitud de alta</a>
+    <a href="{{ route('hermanos.solicitud.hermano', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Hoja de alta rellena, para firmar"><i class="bi bi-file-earmark-text me-1"></i> Hoja de alta</a>
     @can('hermanos.editar')
         <a href="{{ route('hermanos.datos-personales', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Todo lo que la hermandad guarda de este hermano (derecho de acceso)"><i class="bi bi-shield-check me-1"></i> Sus datos (RGPD)</a>
     @endcan
@@ -118,9 +118,12 @@
                     <dl class="dato row mb-0">
                         <div class="col-sm-4"><dt>DNI / NIE</dt><dd>{{ $hermano->dni ?: '—' }}</dd></div>
                         <div class="col-sm-4"><dt>Fecha de nacimiento</dt><dd>{{ $hermano->fecha_nacimiento?->format('d/m/Y') ?? 'Desconocida' }}</dd></div>
-                        <div class="col-sm-4"><dt>Teléfono</dt><dd>{{ $hermano->telefono ?: '—' }}</dd></div>
+                        <div class="col-sm-4"><dt>Teléfono</dt><dd>{{ $hermano->telefono ?: '—' }}@if ($hermano->telefono_fijo)<br>{{ $hermano->telefono_fijo }} <span class="text-muted">(fijo)</span>@endif</dd></div>
                         <div class="col-sm-8"><dt>Correo electrónico</dt><dd>@if ($hermano->email)<a href="mailto:{{ $hermano->email }}">{{ $hermano->email }}</a>@else — @endif</dd></div>
                         <div class="col-12"><dt>Domicilio</dt><dd>{{ $hermano->domicilio }}<br><span class="text-muted">{{ $hermano->direccion_completa }}</span></dd></div>
+                        @if ($hermano->bautismo_parroquia)
+                            <div class="col-12"><dt>Bautismo</dt><dd>{{ $hermano->bautismo_parroquia }}{{ $hermano->bautismo_fecha ? ', el '.$hermano->bautismo_fecha->format('d/m/Y') : '' }}<br><span class="text-muted">Libro {{ $hermano->bautismo_libro ?: '—' }} · folio {{ $hermano->bautismo_folio ?: '—' }} · nº {{ $hermano->bautismo_numero ?: '—' }}</span></dd></div>
+                        @endif
                     </dl>
                 </div>
             </div>
