@@ -25,10 +25,11 @@
 
     <div class="row g-4">
         <div class="col-xl-5">
-            <form method="post" action="{{ route('cuotas.remesas.store') }}" class="card">
+            <form method="post" id="form-remesa" action="{{ route('cuotas.remesas.store') }}" class="card">
                 @csrf
                 <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
                 <input type="hidden" name="incluir_devueltos" value="{{ $incluirDevueltos ? 1 : 0 }}">
+                <input type="hidden" name="seleccion" value="1">
                 <div class="card-header fw-semibold"><i class="bi bi-bank me-1"></i> Datos de la remesa</div>
                 <div class="card-body">
                     <div class="mb-3">
@@ -53,8 +54,9 @@
                         @error('concepto')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <button class="btn btn-primary w-100" @disabled($candidatos['validos']->isEmpty() || ! $idAcreedor || $cuentas->isEmpty())>
-                        <i class="bi bi-check-lg me-1"></i> Crear remesa con {{ $candidatos['validos']->count() }} recibos (@euros($candidatos['total']))
+                        <i class="bi bi-check-lg me-1"></i> Crear remesa con los recibos marcados
                     </button>
+                    <div class="form-text">Hay {{ $candidatos['validos']->count() }} {{ $candidatos['validos']->count() === 1 ? 'recibo' : 'recibos' }} (@euros($candidatos['total'])). Desmarca los que no quieras pasar al banco, por ejemplo si alguien ya ha pagado en mano.</div>
                 </div>
             </form>
         </div>
@@ -78,17 +80,18 @@
                 </div>
                 <div class="table-responsive" style="max-height: 480px">
                     <table class="table table-sm mb-0">
-                        <thead><tr><th class="ps-3">Recibo</th><th>Hermano</th><th>Titular</th><th class="text-end pe-3">Importe</th></tr></thead>
+                        <thead><tr><th class="ps-3" style="width: 1%"><input class="form-check-input" type="checkbox" data-marcar-todos="recibos[]" checked aria-label="Marcar todos"></th><th>Recibo</th><th>Hermano</th><th>Titular</th><th class="text-end pe-3">Importe</th></tr></thead>
                         <tbody>
                         @forelse ($candidatos['validos'] as $recibo)
                             <tr>
-                                <td class="ps-3 font-monospace small">{{ $recibo->numero }}@if ($recibo->estado === 'devuelto') <span class="badge text-bg-danger">devuelto</span>@endif</td>
+                                <td class="ps-3"><input class="form-check-input" type="checkbox" name="recibos[]" value="{{ $recibo->id }}" form="form-remesa" checked aria-label="Incluir el recibo {{ $recibo->numero }}"></td>
+                                <td class="font-monospace small">{{ $recibo->numero }}@if ($recibo->estado === 'devuelto') <span class="badge text-bg-danger">devuelto</span>@endif</td>
                                 <td>{{ $recibo->hermano->nombre_listado }}</td>
                                 <td class="small">{{ $recibo->hermano->titular_nombre ?: '—' }}<div class="text-muted">{{ $recibo->hermano->iban_oculto }}</div></td>
                                 <td class="text-end pe-3">@euros($recibo->importe)</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-4">No hay recibos domiciliados pendientes en {{ $anio->nombre }}. ¿Has generado los recibos en <a href="{{ route('cuotas.cobro', ['anio_cofrade_id' => $anio->id]) }}">Cobro de cuotas</a>?</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-4">No hay recibos domiciliados pendientes en {{ $anio->nombre }}. ¿Has generado los recibos en <a href="{{ route('cuotas.cobro', ['anio_cofrade_id' => $anio->id]) }}">Cobro de cuotas</a>?</td></tr>
                         @endforelse
                         </tbody>
                     </table>

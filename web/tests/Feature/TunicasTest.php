@@ -77,7 +77,7 @@ class TunicasTest extends TestCase
         $tunica = Tunica::query()->create(['codigo' => 'T-0001', 'talla' => 'S']);
         PrestamoTunica::query()->create(['tunica_id' => $tunica->id, 'hermano_id' => Hermano::factory()->create()->id, 'anio_cofrade_id' => $anterior->id, 'fecha_entrega' => now()->subYear()->toDateString(), 'fianza' => 0]);
 
-        $this->entrarComo('consulta');
+        $this->entrarComo('tesoreria');
         $this->get('/gestion')->assertOk()->assertSee('1 túnica de años anteriores sin devolver');
         $this->get('/tunicas')->assertOk()->assertDontSee('Añadir túnicas');
         $this->get("/tunicas/{$tunica->id}")->assertOk()->assertDontSee('Registrar devolución');

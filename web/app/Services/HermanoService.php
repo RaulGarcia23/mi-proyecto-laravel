@@ -9,6 +9,7 @@ use App\DTO\FiltroHermanos;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Hermano;
 use App\Support\Dni;
+use App\Support\Domicilio;
 use App\Support\Iban;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -130,6 +131,33 @@ class HermanoService
     public function cabezasDeFamilia(): array
     {
         return $this->hermanos->cabezasDeFamilia();
+    }
+
+    public function antiguedad(Hermano $hermano, ?Carbon $fecha = null): int
+    {
+        $fecha ??= Carbon::today();
+        $alta = $hermano->fecha_alta ?? $hermano->anioAlta->fechaInicio();
+
+        return (int) $alta->diffInYears($fecha, true);
+    }
+
+    /** @return Collection<int, Hermano> */
+    public function familiaDe(?int $hermanoId): Collection
+    {
+        $hermano = $hermanoId === null ? null : $this->hermanos->buscarPorId($hermanoId);
+        if ($hermano === null) {
+            return new Collection;
+        }
+
+        if (trim((string) $hermano->domicilio, " \t-—") === '') {
+            return new Collection([$hermano]);
+        }
+
+        $clave = Domicilio::clave($hermano->domicilio, $hermano->codigo_postal, $hermano->localidad);
+        $familia = $this->hermanos->listar(new FiltroHermanos(orden: 'numerico'))
+            ->filter(fn (Hermano $h) => $h->id !== $hermano->id && Domicilio::clave($h->domicilio, $h->codigo_postal, $h->localidad) === $clave);
+
+        return (new Collection([$hermano]))->merge($familia->values());
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\Hermano;
 use App\Models\Movimiento;
 use App\Models\SorteoLoteria;
 use App\Models\Talonario;
+use App\Models\User;
 use App\Services\LoteriaService;
 use App\Support\Moneda;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -223,7 +224,9 @@ class LoteriaTest extends TestCase
     {
         $sorteo = SorteoLoteria::query()->create(['nombre' => 'Niño', 'precio' => 5, 'donativo' => 1]);
         $this->entrarComo('consulta');
-        $this->get("/loteria/{$sorteo->id}")->assertOk()->assertDontSee('Añadir series');
+        $this->get("/loteria/{$sorteo->id}")->assertForbidden();
+        $this->get("/loteria/{$sorteo->id}/exportar")->assertForbidden();
+        $this->get('/loteria')->assertOk()->assertSee('Mi lotería')->assertDontSee('Niño');
         $this->get('/loteria/nuevo')->assertForbidden();
         $this->post("/loteria/{$sorteo->id}/talonarios", ['cantidad' => 1, 'participaciones' => 1])->assertForbidden();
 
@@ -233,5 +236,37 @@ class LoteriaTest extends TestCase
         $this->assertSame(['El Niño', '4.00'], [$sorteo->fresh()?->nombre, $sorteo->fresh()?->precio]);
         $this->delete("/loteria/{$sorteo->id}")->assertRedirect('/loteria');
         $this->assertSame(0, SorteoLoteria::query()->count());
+    }
+
+    public function test_secretaria_y_directiva_solo_ven_su_loteria(): void
+    {
+        $this->anioActualConImporte();
+        $yo = Hermano::factory()->create(['numero' => 5, 'nombre' => 'Tomás', 'apellido1' => 'Propio']);
+        $otro = Hermano::factory()->create(['numero' => 6, 'nombre' => 'Ajeno', 'apellido1' => 'Vecino']);
+        $navidad = SorteoLoteria::query()->create(['nombre' => 'Navidad', 'precio' => 20, 'donativo' => 3, 'fecha_sorteo' => now()->addDays(9)->toDateString()]);
+        SorteoLoteria::query()->create(['nombre' => 'El Niño', 'precio' => 20, 'donativo' => 3]);
+        Talonario::query()->create(['sorteo_loteria_id' => $navidad->id, 'numero' => 14, 'participaciones' => 10, 'hermano_id' => $yo->id, 'fecha_entrega' => now()->toDateString(), 'devueltas' => 2, 'liquidado' => 100, 'fecha_liquidacion' => now()->toDateString()]);
+        Talonario::query()->create(['sorteo_loteria_id' => $navidad->id, 'numero' => 15, 'participaciones' => 5, 'hermano_id' => $yo->id, 'fecha_entrega' => now()->toDateString(), 'devueltas' => 0, 'liquidado' => 0]);
+        Talonario::query()->create(['sorteo_loteria_id' => $navidad->id, 'numero' => 16, 'participaciones' => 10, 'hermano_id' => $otro->id, 'fecha_entrega' => now()->toDateString(), 'devueltas' => 0, 'liquidado' => 0]);
+
+        $resumen = app(LoteriaService::class)->deHermano($yo->id)->sole();
+        $this->assertSame([15, 260.0, 100.0, 160.0], [$resumen['decimos'], $resumen['a_pagar'], $resumen['pagado'], $resumen['debe']]);
+        $this->assertSame([14, 15], $resumen['series']->pluck('numero')->all());
+
+        foreach (['consulta', 'secretaria'] as $rol) {
+            User::query()->where('hermano_id', $yo->id)->update(['hermano_id' => null]);
+            $usuario = $this->usuarioConRol($rol);
+            $usuario->forceFill(['hermano_id' => $yo->id])->save();
+            $this->actingAs($usuario->refresh(), 'web');
+
+            $this->get('/loteria')->assertOk()->assertSee('Mi lotería')->assertSee('Navidad')->assertSee('Nº 14')->assertSee('Nº 15')
+                ->assertDontSee('Nº 16')->assertDontSee('El Niño')->assertSee(Moneda::formatear(160));
+            $this->get("/loteria/{$navidad->id}")->assertForbidden();
+            $this->get('/gestion')->assertOk()->assertSee('Mi lotería')->assertDontSee('Resumen económico');
+        }
+
+        $this->entrarComo('tesoreria');
+        $this->get('/loteria')->assertOk()->assertSee('El Niño')->assertDontSee('Mi lotería');
+        $this->get("/loteria/{$navidad->id}")->assertOk()->assertSee('Vecino');
     }
 }

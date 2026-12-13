@@ -56,6 +56,9 @@ class RemesaController extends Controller
             'fecha_cobro' => ['required', 'date', 'after:today'],
             'concepto' => ['required', 'string', 'max:100'],
             'incluir_devueltos' => ['nullable', 'boolean'],
+            'seleccion' => ['nullable', 'boolean'],
+            'recibos' => ['nullable', 'array'],
+            'recibos.*' => ['integer'],
         ], [], ['cuenta_id' => 'cuenta de abono', 'fecha_cobro' => 'fecha de cobro']);
 
         $remesa = $this->remesas->crear(
@@ -64,6 +67,7 @@ class RemesaController extends Controller
             Carbon::parse($datos['fecha_cobro']),
             $datos['concepto'],
             (bool) ($datos['incluir_devueltos'] ?? false),
+            $request->boolean('seleccion') ? array_values(array_map('intval', $datos['recibos'] ?? [])) : null,
         );
 
         return redirect()->route('cuotas.remesas.show', $remesa->id)->with('ok', "Remesa {$remesa->referencia} creada. Descarga el fichero y súbelo a la banca online.");

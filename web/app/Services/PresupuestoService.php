@@ -22,10 +22,11 @@ class PresupuestoService
 
     /**
      * @return array{
-     *     ingresos: list<array{categoria: CategoriaMovimiento, previsto: float, real: float, desviacion: float, porcentaje: ?float}>,
-     *     gastos: list<array{categoria: CategoriaMovimiento, previsto: float, real: float, desviacion: float, porcentaje: ?float}>,
-     *     totales: array{ingresos_previstos: float, ingresos_reales: float, gastos_previstos: float, gastos_reales: float, resultado_previsto: float, resultado_real: float},
+     *     ingresos: list<array{categoria: CategoriaMovimiento, previsto: float, real: float, anterior: ?float, desviacion: float, porcentaje: ?float}>,
+     *     gastos: list<array{categoria: CategoriaMovimiento, previsto: float, real: float, anterior: ?float, desviacion: float, porcentaje: ?float}>,
+     *     totales: array{ingresos_previstos: float, ingresos_reales: float, ingresos_anterior: float, gastos_previstos: float, gastos_reales: float, gastos_anterior: float, resultado_previsto: float, resultado_real: float},
      *     hay_presupuesto: bool,
+     *     anterior: ?AnioCofrade,
      *     superadas: int
      * }
      */
@@ -33,6 +34,8 @@ class PresupuestoService
     {
         $previstos = $this->presupuestos->deAnio($anio->id);
         $reales = $this->movimientos->totalesPorCategoriaDeAnio($anio->id);
+        $anterior = $this->anioAnterior($anio);
+        $realesAnterior = $anterior === null ? null : $this->movimientos->totalesPorCategoriaDeAnio($anterior->id);
         $filas = ['ingreso' => [], 'gasto' => []];
 
         foreach ($this->categorias->todos() as $categoria) {
@@ -45,6 +48,7 @@ class PresupuestoService
                 'categoria' => $categoria,
                 'previsto' => $previsto,
                 'real' => $real,
+                'anterior' => $realesAnterior === null ? null : ($realesAnterior[$categoria->id] ?? 0.0),
                 'desviacion' => round($real - $previsto, 2),
                 'porcentaje' => $previsto > 0 ? round($real / $previsto * 100, 1) : null,
             ];
@@ -54,8 +58,10 @@ class PresupuestoService
         $totales = [
             'ingresos_previstos' => $suma('ingreso', 'previsto'),
             'ingresos_reales' => $suma('ingreso', 'real'),
+            'ingresos_anterior' => $suma('ingreso', 'anterior'),
             'gastos_previstos' => $suma('gasto', 'previsto'),
             'gastos_reales' => $suma('gasto', 'real'),
+            'gastos_anterior' => $suma('gasto', 'anterior'),
         ];
         $totales['resultado_previsto'] = round($totales['ingresos_previstos'] - $totales['gastos_previstos'], 2);
         $totales['resultado_real'] = round($totales['ingresos_reales'] - $totales['gastos_reales'], 2);
@@ -65,6 +71,7 @@ class PresupuestoService
             'gastos' => $filas['gasto'],
             'totales' => $totales,
             'hay_presupuesto' => $previstos !== [],
+            'anterior' => $anterior,
             'superadas' => count(array_filter($filas['gasto'], fn (array $f) => $f['previsto'] > 0 && $f['real'] > $f['previsto'])),
         ];
     }

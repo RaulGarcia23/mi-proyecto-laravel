@@ -8,13 +8,18 @@ use App\Http\Requests\PortalDatosRequest;
 use App\Models\CuentaPortal;
 use App\Models\Hermano;
 use App\Models\ReciboCuota;
+use App\Services\ActaService;
+use App\Services\AnioCofradeService;
+use App\Services\CobroCuotasService;
 use App\Services\ContenidoWebService;
 use App\Services\ExportadorService;
 use App\Services\HermanoService;
+use App\Services\LoteriaService;
 use App\Services\PortalService;
 use App\Services\ProteccionDatosService;
 use App\Services\SelectoresService;
 use App\Services\SolicitudBajaService;
+use App\Services\SolicitudCertificadoService;
 use App\Services\UsuarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -170,9 +175,44 @@ class PortalController extends Controller
         return view('portal.cuotas', ['hermano' => $hermano, 'recibos' => $this->portal->recibos($hermano)]);
     }
 
+    public function justificante(Request $request, int $id, CobroCuotasService $cobros, ActaService $actas, AnioCofradeService $anios, ExportadorService $exportador): Response
+    {
+        $recibo = $cobros->paraJustificante($id, $this->hermano($request));
+
+        return $exportador->pdfEnLinea('pdf.justificante-cuota', [
+            'recibo' => $recibo,
+            'tesorero' => $actas->tesoreroDeAnio($anios->actual()),
+        ], "justificante-cuota-{$recibo->numero}");
+    }
+
     public function contrasena(Request $request): View
     {
         return view('portal.contrasena', ['cuenta' => $this->cuenta($request)]);
+    }
+
+    public function loteria(Request $request, LoteriaService $loteria): View
+    {
+        return view('portal.loteria', ['sorteos' => $loteria->deHermano($this->hermano($request)->id)]);
+    }
+
+    public function documentos(Request $request, SolicitudCertificadoService $certificados): View
+    {
+        return view('portal.documentos', ['solicitudes' => $certificados->deHermano($this->hermano($request))]);
+    }
+
+    public function carnet(Request $request, HermanoService $hermanos, AnioCofradeService $anios, ExportadorService $exportador): Response
+    {
+        $hermano = $hermanos->obtenerFicha($this->hermano($request)->id);
+
+        return $exportador->pdfEnLinea('pdf.carnet-hermano', ['hermano' => $hermano, 'anio' => $anios->actual()], "carnet-hermano-{$hermano->numero}");
+    }
+
+    public function pedirCertificado(Request $request, SolicitudCertificadoService $certificados): RedirectResponse
+    {
+        $motivo = $request->validate(['motivo' => ['nullable', 'string', 'max:255']], [], ['motivo' => 'para qué lo necesitas'])['motivo'] ?? null;
+        $certificados->solicitar($this->hermano($request), $motivo);
+
+        return redirect()->route('portal.documentos')->with('ok', 'Petición enviada. Secretaría preparará tu certificado firmado.');
     }
 
     public function guardarContrasena(Request $request): RedirectResponse

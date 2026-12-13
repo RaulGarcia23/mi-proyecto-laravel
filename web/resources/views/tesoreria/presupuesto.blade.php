@@ -92,7 +92,7 @@
                     <div class="card-header fw-semibold"><i class="bi bi-{{ $icono }} text-{{ $color }} me-1"></i> {{ $titulo }}</div>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Partida</th><th class="text-end" style="width: 9.5rem">Previsto</th><th class="text-end">Real</th><th style="width: 30%">Ejecutado</th></tr></thead>
+                            <thead><tr><th>Partida</th><th class="text-end" style="width: 9.5rem">Previsto</th><th class="text-end">Real</th>@if ($informe['anterior'])<th class="text-end text-muted fw-normal">Real {{ $informe['anterior']->nombre }}</th>@endif<th style="width: 30%">Ejecutado</th></tr></thead>
                             <tbody>
                             @forelse ($informe[$clave] as $fila)
                                 @php
@@ -109,6 +109,9 @@
                                         @endif
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold {{ $excedido ? 'text-danger' : '' }}">@euros($fila['real'])</td>
+                                    @if ($informe['anterior'])
+                                        <td class="text-end text-nowrap text-muted">@euros($fila['anterior'])</td>
+                                    @endif
                                     <td>
                                         @if ($fila['porcentaje'] !== null)
                                             <div class="d-flex align-items-center gap-2">
@@ -123,9 +126,20 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center text-muted py-4">No hay categorías de {{ mb_strtolower($titulo) }}. Créalas en Catálogos.</td></tr>
+                                <tr><td colspan="{{ $informe['anterior'] ? 5 : 4 }}" class="text-center text-muted py-4">No hay categorías de {{ mb_strtolower($titulo) }}. Créalas en Catálogos.</td></tr>
                             @endforelse
                             </tbody>
+                            @if ($informe['anterior'] && $informe[$clave] !== [])
+                                <tfoot class="fw-semibold table-group-divider">
+                                    <tr>
+                                        <td>Total</td>
+                                        <td class="text-end text-nowrap">@euros($t[$clave.'_previstos'])</td>
+                                        <td class="text-end text-nowrap">@euros($t[$clave.'_reales'])</td>
+                                        <td class="text-end text-nowrap text-muted">@euros($t[$clave.'_anterior'])</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            @endif
                         </table>
                     </div>
                 </div>

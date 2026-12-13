@@ -54,6 +54,7 @@ class CuotaController extends Controller
     public function recibos(Request $request): Response
     {
         $anio = $this->anios->obtener($request->integer('anio_cofrade_id') ?: null);
+        $porHoja = (int) ($request->validate(['por_hoja' => ['nullable', 'integer', 'between:1,3']], [], ['por_hoja' => 'recibos por hoja'])['por_hoja'] ?? 3);
         $filtro = FiltroHermanos::desdeArray($request->query());
         $recibos = $this->cuotas->recibos($filtro, $anio);
 
@@ -64,7 +65,7 @@ class CuotaController extends Controller
             ])->all());
         }
 
-        return $this->exportador->pdfEnLinea('pdf.recibos', ['recibos' => $recibos, 'anio' => $anio], "recibos-{$anio->anio_inicio}");
+        return $this->exportador->pdfEnLinea('pdf.recibos', ['recibos' => $recibos, 'anio' => $anio, 'porHoja' => $porHoja], "recibos-{$anio->anio_inicio}");
     }
 
     public function resumen(Request $request): Response

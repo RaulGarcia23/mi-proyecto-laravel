@@ -55,7 +55,7 @@
                                     <div class="text-muted fst-italic">Vacante</div>
                                 @else
                                     <div class="fw-semibold">
-                                        @if ($miembro->hermano)
+                                        @if ($miembro->hermano && auth()->user()?->can('hermanos.ver'))
                                             <a href="{{ route('hermanos.show', $miembro->hermano->id) }}" class="text-body">{{ $miembro->nombre_mostrado }}</a>
                                         @else
                                             {{ $miembro->nombre_mostrado }}

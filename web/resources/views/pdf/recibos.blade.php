@@ -37,7 +37,7 @@
             </table>
             <div class="importe" style="position: absolute; bottom: 8px; right: 12px;">{{ number_format($recibo->importe, 2, ',', '.') }} €</div>
         </div>
-        @if ($loop->iteration % 3 === 0 && ! $loop->last)
+        @if ($loop->iteration % $porHoja === 0 && ! $loop->last)
             <div class="salto"></div>
         @endif
     @empty

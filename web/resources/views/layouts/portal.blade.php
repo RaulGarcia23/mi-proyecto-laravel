@@ -7,6 +7,8 @@
             ['ruta' => 'portal.datos', 'icono' => 'person-vcard', 'texto' => 'Mis datos'],
             ['ruta' => 'portal.papeleta', 'icono' => 'ticket-perforated', 'texto' => 'Papeleta de sitio'],
             ['ruta' => 'portal.cuotas', 'icono' => 'cash-coin', 'texto' => 'Mis cuotas'],
+            ['ruta' => 'portal.loteria', 'icono' => 'ticket', 'texto' => 'Mi lotería'],
+            ['ruta' => 'portal.documentos', 'icono' => 'file-earmark-text', 'texto' => 'Carnet y certificados'],
             ['ruta' => 'portal.contrasena', 'icono' => 'key', 'texto' => 'Contraseña'],
         ];
     @endphp

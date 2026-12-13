@@ -67,10 +67,13 @@ class EnseresTest extends TestCase
         $this->get('/enseres')->assertOk()->assertDontSee('Viejo');
     }
 
-    public function test_consulta_ve_pero_no_edita(): void
+    public function test_tesoreria_ve_pero_no_edita_y_la_directiva_no_ve(): void
     {
         $enser = Enser::query()->create(['codigo' => 'INV-0001', 'nombre' => 'Cruz de guía', 'estado' => 'bueno', 'cantidad' => 1]);
         $this->entrarComo('consulta');
+        $this->get('/enseres')->assertForbidden();
+
+        $this->entrarComo('tesoreria');
 
         $this->get('/enseres')->assertOk()->assertSee('Cruz de guía')->assertDontSee('Nuevo enser');
         $this->get("/enseres/{$enser->id}")->assertOk();

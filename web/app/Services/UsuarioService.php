@@ -15,7 +15,7 @@ class UsuarioService
         'admin' => 'Administrador',
         'secretaria' => 'Secretaría',
         'tesoreria' => 'Tesorería',
-        'consulta' => 'Solo consulta',
+        'consulta' => 'Junta directiva',
     ];
 
     public function __construct(private readonly UsuarioDaoInterface $usuarios) {}

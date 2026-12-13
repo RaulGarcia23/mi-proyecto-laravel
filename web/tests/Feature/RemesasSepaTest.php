@@ -52,7 +52,7 @@ class RemesasSepaTest extends TestCase
         $this->post('/cuotas/cobro/generar', ['anio_cofrade_id' => $this->anio->id]);
         ReciboCuota::query()->where('hermano_id', $sinIban->id)->update(['forma_pago' => 'domiciliacion']);
 
-        $this->get('/cuotas/remesas/nueva')->assertOk()->assertSee('Crear remesa con 2 recibos')->assertSee('IBAN no es válido');
+        $this->get('/cuotas/remesas/nueva')->assertOk()->assertSee('Hay 2 recibos')->assertSee('IBAN no es válido');
         $this->post('/cuotas/remesas', $this->datos(['fecha_cobro' => now()->toDateString()]))->assertSessionHasErrors('fecha_cobro');
 
         $this->post('/cuotas/remesas', $this->datos())->assertRedirect();
@@ -90,7 +90,7 @@ class RemesasSepaTest extends TestCase
         $this->post("/cuotas/remesas/{$remesa->id}/cobrada")->assertSessionHas('error');
         $this->delete("/cuotas/remesas/{$remesa->id}")->assertSessionHas('error');
 
-        $this->get('/cuotas/remesas/nueva?incluir_devueltos=1')->assertOk()->assertSee('Crear remesa con 1 recibos');
+        $this->get('/cuotas/remesas/nueva?incluir_devueltos=1')->assertOk()->assertSee('Hay 1 recibo (', false);
         $this->post('/cuotas/remesas', $this->datos(['incluir_devueltos' => '1']))->assertRedirect();
         $segunda = Remesa::query()->latest('id')->firstOrFail();
         $this->assertSame("REM-{$this->anio->anio_inicio}-002", $segunda->referencia);
@@ -111,6 +111,23 @@ class RemesasSepaTest extends TestCase
         $this->post('/cuotas/remesas', $this->datos(['cuenta_id' => $caja->id]))->assertSessionHas('error');
     }
 
+    public function test_se_pueden_quitar_recibos_antes_de_crear_la_remesa(): void
+    {
+        $this->configurarCif();
+        $uno = $this->domiciliado(1);
+        $dos = $this->domiciliado(2);
+        $this->post('/cuotas/cobro/generar', ['anio_cofrade_id' => $this->anio->id]);
+        $reciboUno = ReciboCuota::query()->where('hermano_id', $uno->id)->sole();
+        $reciboDos = ReciboCuota::query()->where('hermano_id', $dos->id)->sole();
+
+        $this->get('/cuotas/remesas/nueva')->assertOk()->assertSee('name="recibos[]" value="'.$reciboUno->id.'"', false);
+        $this->post('/cuotas/remesas', $this->datos(['seleccion' => 1]))->assertSessionHas('error', 'Marca al menos un recibo para incluirlo en la remesa.');
+        $this->post('/cuotas/remesas', $this->datos(['seleccion' => 1, 'recibos' => [$reciboDos->id]]))->assertRedirect();
+
+        $remesa = Remesa::query()->sole();
+        $this->assertSame([null, $remesa->id], [$reciboUno->fresh()?->remesa_id, $reciboDos->fresh()?->remesa_id]);
+    }
+
     public function test_consulta_no_descarga_el_fichero(): void
     {
         $this->configurarCif();
@@ -120,7 +137,7 @@ class RemesasSepaTest extends TestCase
         $remesa = Remesa::query()->sole();
         $this->entrarComo('consulta');
 
-        $this->get("/cuotas/remesas/{$remesa->id}")->assertOk();
+        $this->get("/cuotas/remesas/{$remesa->id}")->assertForbidden();
         $this->get("/cuotas/remesas/{$remesa->id}/xml")->assertForbidden();
     }
 

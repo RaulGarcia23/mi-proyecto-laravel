@@ -12,8 +12,8 @@
         </select>
     </form>
     <a href="{{ route('papeletas.cortejo', ['anio_cofrade_id' => $anio->id]) }}" target="_blank" class="btn btn-outline-danger"><i class="bi bi-diagram-3 me-1"></i> Cortejo PDF</a>
-    <a href="{{ route('papeletas.cortejo', ['anio_cofrade_id' => $anio->id, 'formato' => 'xlsx']) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
-    <a href="{{ route('papeletas.imprimir', ['anio_cofrade_id' => $anio->id] + array_filter(['sitio' => $filtro['sitio'], 'trono' => $filtro['trono'], 'pagada' => $filtro['pagada'] === null ? null : (int) $filtro['pagada'], 'q' => $filtro['texto']], fn ($v) => $v !== null)) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i> Imprimir papeletas</a>
+    <a href="{{ route('papeletas.cortejo', $filtroQuery + ['formato' => 'xlsx']) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+    <a href="{{ route('papeletas.imprimir', $filtroQuery) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i> Imprimir papeletas</a>
 @endsection
 
 @section('contenido')
@@ -218,15 +218,31 @@
         <div class="col-xl-8">
             @if ($solicitudes->isNotEmpty())
                 <div class="card mb-4 border-warning">
-                    <div class="card-header fw-semibold"><i class="bi bi-inbox me-1"></i> {{ $solicitudes->count() === 1 ? '1 solicitud' : $solicitudes->count().' solicitudes' }} desde la zona de hermanos</div>
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span class="fw-semibold"><i class="bi bi-inbox me-1"></i> {{ $solicitudes->count() === 1 ? '1 solicitud' : $solicitudes->count().' solicitudes' }} desde la zona de hermanos</span>
+                        @can('papeletas.editar')
+                            <form id="aceptar-solicitudes" method="post" action="{{ route('papeletas.solicitudes.aceptar-varias') }}" data-confirmar="¿Aceptar las solicitudes marcadas? Se emitirá su papeleta sin pagar y sin tramo." data-confirmar-boton="Aceptar">
+                                @csrf
+                                <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
+                                <button class="btn btn-sm btn-outline-success"><i class="bi bi-check2-all me-1"></i> Aceptar marcadas</button>
+                            </form>
+                        @endcan
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
-                            <thead><tr><th>Hermano</th><th>Pide</th><th>Enviada</th>@can('papeletas.editar')<th></th>@endcan</tr></thead>
+                            <thead><tr>@can('papeletas.editar')<th style="width: 1%"><input class="form-check-input" type="checkbox" data-marcar-todos="solicitudes[]" aria-label="Marcar todas las solicitudes"></th>@endcan<th>Hermano</th><th>Pide</th><th>Enviada</th>@can('papeletas.editar')<th></th>@endcan</tr></thead>
                             <tbody>
                             @foreach ($solicitudes as $solicitud)
                                 <tr>
+                                    @can('papeletas.editar')
+                                        <td><input class="form-check-input" type="checkbox" name="solicitudes[]" value="{{ $solicitud->id }}" form="aceptar-solicitudes" aria-label="Marcar la solicitud de {{ $solicitud->hermano->nombre_completo }}"></td>
+                                    @endcan
                                     <td>
-                                        <a href="{{ route('hermanos.show', $solicitud->hermano_id) }}" class="text-body">{{ $solicitud->hermano->nombre_listado }}</a>
+                                        @can('hermanos.ver')
+                                            <a href="{{ route('hermanos.show', $solicitud->hermano_id) }}" class="text-body">{{ $solicitud->hermano->nombre_listado }}</a>
+                                        @else
+                                            {{ $solicitud->hermano->nombre_listado }}
+                                        @endcan
                                         <div class="small text-muted">Nº {{ $solicitud->hermano->numero }}</div>
                                     </td>
                                     <td>
@@ -381,7 +397,11 @@
                                 @endcan
                                 <td class="fw-semibold">{{ $papeleta->numero }}</td>
                                 <td>
-                                    <a href="{{ route('hermanos.show', $papeleta->hermano_id) }}" class="text-body">{{ $papeleta->hermano->nombre_listado }}</a>
+                                    @can('hermanos.ver')
+                                        <a href="{{ route('hermanos.show', $papeleta->hermano_id) }}" class="text-body">{{ $papeleta->hermano->nombre_listado }}</a>
+                                    @else
+                                        {{ $papeleta->hermano->nombre_listado }}
+                                    @endcan
                                     <div class="small text-muted">Nº {{ $papeleta->hermano->numero }}</div>
                                 </td>
                                 <td>{{ $papeleta->sitio->nombre }}</td>

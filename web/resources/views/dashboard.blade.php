@@ -54,6 +54,7 @@
         </div>
     @endif
     <div class="row g-3 mb-4">
+        @if ($gestiona)
         <div class="col-lg-7">
             <div class="card h-100">
                 <div class="card-header fw-semibold"><i class="bi bi-bell me-1"></i> Pendiente</div>
@@ -72,7 +73,8 @@
                 @endif
             </div>
         </div>
-        <div class="col-lg-5">
+        @endif
+        <div class="{{ $gestiona ? 'col-lg-5' : 'col-12' }}">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold"><i class="bi bi-calendar3 me-1"></i> Próximos actos</span>
@@ -123,6 +125,7 @@
         @endforeach
     </div>
 
+    @can('listados.ver')
     <div class="row g-3 mb-4">
         <div class="col-lg-8">
             <div class="card h-100">
@@ -144,8 +147,11 @@
             </div>
         </div>
     </div>
+    @endcan
 
+    @if ($gestiona)
     <div class="row g-3">
+        @can('listados.ver')
         <div class="col-lg-4">
             <div class="card h-100">
                 <div class="card-header fw-semibold"><i class="bi bi-gender-ambiguous me-1"></i> Por sexo</div>
@@ -163,6 +169,8 @@
                 </div>
             </div>
         </div>
+        @endcan
+        @can('cuotas.ver')
         <div class="col-lg-4">
             <div class="card h-100">
                 <div class="card-header fw-semibold"><i class="bi bi-cash-coin me-1"></i> Cuotas {{ $anioActual->nombre }}</div>
@@ -180,6 +188,7 @@
                 </div>
             </div>
         </div>
+        @endcan
         <div class="col-lg-4">
             <div class="card h-100">
                 <div class="card-header fw-semibold"><i class="bi bi-lightning me-1"></i> Accesos rápidos</div>
@@ -198,4 +207,5 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection

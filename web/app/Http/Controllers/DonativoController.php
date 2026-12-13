@@ -25,13 +25,12 @@ class DonativoController extends Controller
     public function index(Request $request): View
     {
         $anio = $this->anios->obtener($request->integer('anio_cofrade_id') ?: null);
-        $tipo = is_string($request->query('tipo')) && array_key_exists($request->query('tipo'), Donativo::TIPOS) ? $request->query('tipo') : null;
-        $texto = is_string($request->query('q')) ? trim($request->query('q')) : null;
+        [$tipo, $texto] = $this->filtros($request);
 
         return view('donativos.index', [
             'anio' => $anio,
             'anios' => $this->selectores->anios(),
-            'donativos' => $this->donativos->deAnio($anio, $tipo, $texto ?: null),
+            'donativos' => $this->donativos->deAnio($anio, $tipo, $texto),
             'resumen' => $this->donativos->resumen($this->donativos->deAnio($anio)),
             'tipo' => $tipo,
             'texto' => $texto,
@@ -95,11 +94,24 @@ class DonativoController extends Controller
     public function exportar(Request $request, ExportadorService $exportador): Response
     {
         $anio = $this->anios->obtener($request->integer('anio_cofrade_id') ?: null);
+        [$tipo, $texto] = $this->filtros($request);
 
-        return $exportador->xlsx("donativos {$anio->nombre}", ['Fecha', 'Donante', 'Nº hermano', 'Anónimo', 'Tipo', 'Concepto', 'Destino', 'Importe / valor', 'Agradecido', 'En tesorería'], $this->donativos->deAnio($anio)->sortBy('fecha')->map(fn (Donativo $d) => [
+        return $exportador->xlsx("donativos {$anio->nombre}", ['Fecha', 'Donante', 'Nº hermano', 'Anónimo', 'Tipo', 'Concepto', 'Destino', 'Importe / valor', 'Agradecido', 'En tesorería'], $this->donativos->deAnio($anio, $tipo, $texto)->sortBy('fecha')->map(fn (Donativo $d) => [
             $d->fecha->format('d/m/Y'), $d->nombreDonante(), $d->hermano?->numero, $d->anonimo ? 'Sí' : 'No', Donativo::TIPOS[$d->tipo] ?? $d->tipo, $d->concepto, $d->destino,
             $d->importe === null ? null : (float) $d->importe, $d->agradecido_en?->format('d/m/Y'), $d->movimiento_id ? 'Sí' : 'No',
         ])->values()->all());
+    }
+
+    /** @return array{0: string|null, 1: string|null} */
+    private function filtros(Request $request): array
+    {
+        $tipo = $request->query('tipo');
+        $texto = $request->query('q');
+
+        return [
+            is_string($tipo) && array_key_exists($tipo, Donativo::TIPOS) ? $tipo : null,
+            is_string($texto) && trim($texto) !== '' ? trim($texto) : null,
+        ];
     }
 
     /** @return array<string, mixed> */

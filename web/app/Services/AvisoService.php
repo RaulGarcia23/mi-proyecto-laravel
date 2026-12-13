@@ -34,6 +34,7 @@ class AvisoService
         private readonly SolicitudPapeletaDaoInterface $solicitudes,
         private readonly SolicitudAltaService $altas,
         private readonly SolicitudBajaService $bajas,
+        private readonly SolicitudCertificadoService $certificados,
     ) {}
 
     private const CLAVE_VERSION = 'avisos-version';
@@ -109,6 +110,11 @@ class AvisoService
             if ($bajas > 0) {
                 $avisos[] = $this->aviso('warning', 'door-open', $this->plural($bajas, 'hermano ha', 'hermanos han').' pedido la baja desde la zona de hermanos.', route('hermanos.solicitudes-alta'));
             }
+
+            $certificados = $this->certificados->contarPendientes();
+            if ($certificados > 0) {
+                $avisos[] = $this->aviso('info', 'patch-check', $this->plural($certificados, 'certificado de hermano pedido', 'certificados de hermano pedidos').' desde la zona de hermanos.', route('hermanos.solicitudes-alta'));
+            }
         }
 
         if ($usuario->can('papeletas.ver')) {
@@ -160,14 +166,14 @@ class AvisoService
             }
         }
 
-        if ($usuario->can('junta.ver')) {
+        if ($usuario->can('junta.editar')) {
             $vacantes = count(array_filter($this->junta->composicion($actual), fn (array $f) => $f['miembro'] === null || $f['miembro']->nombre_mostrado === ''));
             if ($vacantes > 0) {
                 $avisos[] = $this->aviso('info', 'person-dash', $this->plural($vacantes, 'cargo vacante', 'cargos vacantes')." en la junta de {$actual->nombre}.", route('junta.index'));
             }
         }
 
-        if ($usuario->can('reuniones.ver')) {
+        if ($usuario->can('reuniones.editar')) {
             $actas = $this->reuniones->actasSinAprobar(Carbon::today()->subDays(30));
             if ($actas > 0) {
                 $avisos[] = $this->aviso('info', 'journal-text', $this->plural($actas, 'acta', 'actas').' de hace más de un mes sin aprobar.', route('reuniones.index'));

@@ -193,6 +193,9 @@
                                 @endif
                             </td>
                             <td class="text-end pe-3 text-nowrap">
+                                @if ($recibo->estado === 'cobrado')
+                                    <a href="{{ route('cuotas.cobro.justificante', $recibo->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" title="Justificante de pago"><i class="bi bi-receipt"></i></a>
+                                @endif
                                 @can('cuotas.editar')
                                     <div class="d-inline-flex gap-1">
                                         @if ($recibo->cobrable())

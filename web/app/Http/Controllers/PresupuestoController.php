@@ -65,11 +65,11 @@ class PresupuestoController extends Controller
             $filas = [];
             foreach (['ingresos' => 'Ingreso', 'gastos' => 'Gasto'] as $clave => $tipo) {
                 foreach ($informe[$clave] as $fila) {
-                    $filas[] = [$tipo, $fila['categoria']->nombre, $fila['previsto'], $fila['real'], $fila['desviacion'], $fila['porcentaje']];
+                    $filas[] = [$tipo, $fila['categoria']->nombre, $fila['previsto'], $fila['real'], $fila['desviacion'], $fila['porcentaje'], $fila['anterior']];
                 }
             }
 
-            return $exportador->xlsx("presupuesto {$anio->nombre}", ['Tipo', 'Partida', 'Previsto', 'Real', 'Diferencia', '% ejecutado'], $filas);
+            return $exportador->xlsx("presupuesto {$anio->nombre}", ['Tipo', 'Partida', 'Previsto', 'Real', 'Diferencia', '% ejecutado', 'Real '.($informe['anterior']->nombre ?? 'año anterior')], $filas);
         }
 
         return $exportador->pdfEnLinea('pdf.presupuesto', ['anio' => $anio, 'informe' => $informe], "presupuesto {$anio->nombre}");

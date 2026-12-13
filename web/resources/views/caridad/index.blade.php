@@ -12,7 +12,7 @@
     </form>
     <a href="{{ route('caridad.memoria', ['anio_cofrade_id' => $anio->id]) }}" target="_blank" class="btn btn-outline-danger" data-bs-toggle="tooltip" title="Para el cabildo: totales por tipo y entidad, sin nombres"><i class="bi bi-file-earmark-pdf me-1"></i> Memoria</a>
     <a href="{{ route('caridad.memoria', ['anio_cofrade_id' => $anio->id, 'detalle' => 1]) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Con destinatarios y descripciones. Solo para uso interno"><i class="bi bi-file-earmark-lock me-1"></i> Detallada</a>
-    <a href="{{ route('caridad.memoria', ['anio_cofrade_id' => $anio->id, 'formato' => 'xlsx']) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+    <a href="{{ route('caridad.memoria', array_filter(['anio_cofrade_id' => $anio->id, 'tipo' => $tipo, 'q' => $texto, 'formato' => 'xlsx'])) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
     @can('caridad.editar')
         <a href="{{ route('caridad.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nueva ayuda</a>
     @endcan

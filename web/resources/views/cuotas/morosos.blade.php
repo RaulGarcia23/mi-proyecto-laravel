@@ -6,8 +6,8 @@
 @endsection
 
 @section('acciones')
-    <a href="{{ route('cuotas.morosos', array_filter(['incluir_actual' => $incluirActual ? 1 : null, 'formato' => 'pdf'])) }}" target="_blank" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>
-    <a href="{{ route('cuotas.morosos', array_filter(['incluir_actual' => $incluirActual ? 1 : null, 'formato' => 'xlsx'])) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+    <a href="{{ route('cuotas.morosos', array_filter(['incluir_actual' => $incluirActual ? 1 : null, 'anios' => $minimoAnios > 1 ? $minimoAnios : null, 'formato' => 'pdf'])) }}" target="_blank" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>
+    <a href="{{ route('cuotas.morosos', array_filter(['incluir_actual' => $incluirActual ? 1 : null, 'anios' => $minimoAnios > 1 ? $minimoAnios : null, 'formato' => 'xlsx'])) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
 @endsection
 
 @section('contenido')

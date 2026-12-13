@@ -18,8 +18,15 @@ class LoteriaController extends Controller
 {
     public function __construct(private readonly LoteriaService $loteria) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $usuario = $request->user();
+        if ($usuario !== null && $usuario->cannot('loteria.ver')) {
+            $hermanoId = $usuario->hermano_id ?? null;
+
+            return view('loteria.mia', ['sorteos' => $this->loteria->deHermano($hermanoId), 'vinculado' => $hermanoId !== null]);
+        }
+
         return view('loteria.index', ['sorteos' => $this->loteria->listar()]);
     }
 

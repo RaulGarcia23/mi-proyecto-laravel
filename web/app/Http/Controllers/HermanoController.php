@@ -8,6 +8,7 @@ use App\Http\Requests\HermanoRequest;
 use App\Models\Hermano;
 use App\Services\ActaService;
 use App\Services\AnioCofradeService;
+use App\Services\EstacionService;
 use App\Services\ExportadorService;
 use App\Services\HermanoService;
 use App\Services\PortalService;
@@ -33,6 +34,11 @@ class HermanoController extends Controller
 
     public function index(Request $request): View
     {
+        $usuario = $request->user();
+        if ($usuario !== null && $usuario->cannot('hermanos.ver')) {
+            return view('hermanos.familia', ['familia' => $this->hermanos->familiaDe($usuario->hermano_id ?? null), 'propioId' => $usuario->hermano_id ?? null]);
+        }
+
         $filtro = FiltroHermanos::desdeArray($request->query());
 
         return view('hermanos.index', [
@@ -82,11 +88,16 @@ class HermanoController extends Controller
         return redirect()->route('hermanos.show', $hermano->id)->with('ok', "Hermano nº {$hermano->numero} dado de alta.");
     }
 
-    public function show(Request $request, int $id, TunicaService $tunicas, PortalService $portal, UsuarioService $usuarios, SolicitudBajaService $bajas): View
+    public function show(Request $request, int $id, TunicaService $tunicas, PortalService $portal, UsuarioService $usuarios, SolicitudBajaService $bajas, EstacionService $estaciones): View
     {
+        $usuario = $request->user();
+        if ($usuario !== null && $usuario->cannot('hermanos.ver')) {
+            abort_unless($this->hermanos->familiaDe($usuario->hermano_id ?? null)->contains('id', $id), 403);
+        }
+
         $hermano = $this->hermanos->obtenerFicha($id);
         $cuenta = $portal->cuentaDe($hermano);
-        $usuario = $request->user()?->can('usuarios.gestionar') ? $usuarios->deHermano($hermano) : null;
+        $usuario = $usuario?->can('usuarios.gestionar') ? $usuarios->deHermano($hermano) : null;
 
         return view('hermanos.show', [
             'hermano' => $hermano,
@@ -98,6 +109,8 @@ class HermanoController extends Controller
             'rolGestion' => $usuarios->rolDe($usuario),
             'usuarioGestion' => $usuario,
             'solicitudBaja' => $bajas->pendienteDe($hermano),
+            'recibos' => $request->user()?->can('cuotas.ver') ? $portal->recibos($hermano) : collect(),
+            'papeletas' => $estaciones->historialDe($hermano->id),
         ]);
     }
 
@@ -106,6 +119,24 @@ class HermanoController extends Controller
         $hermano = $this->hermanos->obtenerFicha($id);
 
         return $exportador->pdfEnLinea('pdf.ficha-hermano', ['hermano' => $hermano], "ficha-hermano-{$hermano->numero}");
+    }
+
+    public function carnet(int $id, ExportadorService $exportador, AnioCofradeService $anios): Response
+    {
+        $hermano = $this->hermanos->obtenerFicha($id);
+
+        return $exportador->pdfEnLinea('pdf.carnet-hermano', ['hermano' => $hermano, 'anio' => $anios->actual()], "carnet-hermano-{$hermano->numero}");
+    }
+
+    public function certificado(int $id, ExportadorService $exportador, ActaService $actas, AnioCofradeService $anios): Response
+    {
+        $hermano = $this->hermanos->obtenerFicha($id);
+
+        return $exportador->pdfEnLinea('pdf.certificado-hermano', [
+            'hermano' => $hermano,
+            'antiguedad' => $this->hermanos->antiguedad($hermano, $hermano->baja ? $hermano->fecha_baja : null),
+            'firmantes' => $actas->firmantesDeAnio($anios->actual()),
+        ], "certificado-hermano-{$hermano->numero}");
     }
 
     public function fichas(Request $request, ExportadorService $exportador): Response
@@ -175,7 +206,12 @@ class HermanoController extends Controller
             $usuarios->eliminar($acceso, $request->user());
         }
 
-        return redirect()->route('hermanos.show', $hermano->id)->with('ok', 'Hermano dado de baja.'.($acceso !== null ? ' También se le ha quitado el acceso a la gestión.' : ''));
+        $mensaje = 'Hermano dado de baja.'.($acceso !== null ? ' También se le ha quitado el acceso a la gestión.' : '');
+        if ($request->boolean('volver_solicitudes')) {
+            return redirect()->route('hermanos.solicitudes-alta')->with('ok', "{$hermano->nombre_completo}: {$mensaje}");
+        }
+
+        return redirect()->route('hermanos.show', $hermano->id)->with('ok', $mensaje);
     }
 
     public function reactivar(int $id): RedirectResponse

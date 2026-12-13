@@ -12,7 +12,8 @@
                 <div class="card h-100">
                     <div class="card-header fw-semibold"><i class="bi bi-funnel me-1"></i> ¿A quién?</div>
                     <div class="card-body">
-                        @include('hermanos._filtros', ['campos' => ['sexo', 'edad', 'costalero', 'trono', 'anio', 'orden']])
+                        @include('hermanos._filtros', ['campos' => ['q', 'estado', 'sexo', 'edad', 'costalero', 'trono', 'anio', 'orden']])
+                        <div class="form-text">Para imprimir la etiqueta de una sola persona, escribe su nombre o su nº en «Buscar».</div>
                         <hr>
                         <label class="form-label">Tipo de etiqueta</label>
                         @foreach ($modos as $valor => $texto)

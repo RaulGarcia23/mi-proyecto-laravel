@@ -126,6 +126,19 @@ class TesoreriaService
         $this->borrarFactura($ruta);
     }
 
+    /** @param list<int> $ids */
+    public function marcarPagados(array $ids): int
+    {
+        $pendientes = $this->movimientos->pendientes($ids);
+        if ($pendientes->isEmpty()) {
+            throw new ReglaNegocioException('Marca al menos un movimiento pendiente.');
+        }
+
+        DB::transaction(fn () => $pendientes->each(fn (Movimiento $m) => $this->movimientos->actualizar($m, ['estado' => 'pagado'])));
+
+        return $pendientes->count();
+    }
+
     public function rutaFactura(Movimiento $movimiento): ?string
     {
         return $this->almacenamiento->existe($movimiento->factura_ruta) ? $movimiento->factura_ruta : null;

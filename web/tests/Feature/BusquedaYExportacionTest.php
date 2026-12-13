@@ -33,7 +33,7 @@ class BusquedaYExportacionTest extends TestCase
 
     public function test_el_buscador_devuelve_hermanos_y_paginas(): void
     {
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
         $this->hermano(['numero' => 77, 'nombre' => 'Eustaquio', 'apellido1' => 'Pino']);
 
         $this->getJson('/buscar?q=eusta')
@@ -66,7 +66,7 @@ class BusquedaYExportacionTest extends TestCase
 
     public function test_uno_por_domicilio_columnas_y_emails(): void
     {
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
         $this->hermano(['numero' => 1, 'nombre' => 'Padre', 'domicilio' => 'C/ Real, 1', 'email' => 'padre@example.com']);
         $this->hermano(['numero' => 2, 'nombre' => 'Hija', 'domicilio' => 'Calle Real 1', 'email' => 'PADRE@example.com']);
         $this->hermano(['numero' => 3, 'nombre' => 'Vecino', 'domicilio' => 'Calle Real 3', 'email' => null]);
@@ -88,7 +88,7 @@ class BusquedaYExportacionTest extends TestCase
 
     public function test_listado_personalizado_combina_filtros(): void
     {
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
         $palio = Trono::query()->create(['nombre' => 'Palio']);
         $this->hermano(['numero' => 1, 'nombre' => 'Costalera', 'costalero' => true, 'trono_id' => $palio->id, 'sexo' => 'M']);
         $this->hermano(['numero' => 2, 'nombre' => 'Otro', 'sexo' => 'H']);

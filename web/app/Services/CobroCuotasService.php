@@ -13,6 +13,7 @@ use App\Models\ReciboCuota;
 use App\Support\Iban;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as ColeccionBase;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,19 @@ class CobroCuotasService
     public function obtener(int $id): ReciboCuota
     {
         return $this->recibos->obtenerPorId($id);
+    }
+
+    public function paraJustificante(int $id, ?Hermano $propietario = null): ReciboCuota
+    {
+        $recibo = $this->recibos->obtenerPorId($id);
+        if ($propietario !== null && $recibo->hermano_id !== $propietario->id) {
+            throw (new ModelNotFoundException)->setModel(ReciboCuota::class, [$id]);
+        }
+        if ($recibo->estado !== 'cobrado') {
+            throw new ReglaNegocioException("El recibo {$recibo->numero} no está cobrado; solo se da justificante de los recibos pagados.");
+        }
+
+        return $recibo->load(['hermano', 'anioCofrade']);
     }
 
     /** @return array<string, array{recibos: int, importe: float}> */

@@ -49,6 +49,11 @@ class MovimientoDao extends EloquentDao implements MovimientoDaoInterface
         return $this->consulta()->with([...self::RELACIONES, 'autor'])->findOrFail($id);
     }
 
+    public function pendientes(array $ids): Collection
+    {
+        return $this->consulta()->whereKey($ids)->where('estado', 'pendiente')->get();
+    }
+
     public function entreFechas(Carbon $desde, Carbon $hasta): Collection
     {
         return $this->consulta()
@@ -157,6 +162,20 @@ class MovimientoDao extends EloquentDao implements MovimientoDaoInterface
         }
 
         return $resultado;
+    }
+
+    public function saldoCuentaEn(Cuenta $cuenta, Carbon $fecha): float
+    {
+        $totales = $this->consulta()
+            ->toBase()
+            ->where('cuenta_id', $cuenta->id)
+            ->where('estado', 'pagado')
+            ->whereDate('fecha', '<=', $fecha->toDateString())
+            ->selectRaw('tipo, SUM(importe) AS total')
+            ->groupBy('tipo')
+            ->pluck('total', 'tipo');
+
+        return round((float) $cuenta->saldo_inicial + (float) ($totales['ingreso'] ?? 0) - (float) ($totales['gasto'] ?? 0), 2);
     }
 
     public function saldosPorCuenta(): array

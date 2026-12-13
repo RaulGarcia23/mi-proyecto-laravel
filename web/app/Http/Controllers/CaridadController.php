@@ -24,9 +24,8 @@ class CaridadController extends Controller
     public function index(Request $request): View
     {
         $anio = $this->anios->obtener($request->integer('anio_cofrade_id') ?: null);
-        $tipo = is_string($request->query('tipo')) && array_key_exists($request->query('tipo'), Ayuda::TIPOS) ? $request->query('tipo') : null;
-        $texto = is_string($request->query('q')) ? trim($request->query('q')) : null;
-        $ayudas = $this->caridad->deAnio($anio, $tipo, $texto ?: null);
+        [$tipo, $texto] = $this->filtros($request);
+        $ayudas = $this->caridad->deAnio($anio, $tipo, $texto);
 
         return view('caridad.index', [
             'anio' => $anio,
@@ -87,9 +86,11 @@ class CaridadController extends Controller
         $ayudas = $this->caridad->deAnio($anio)->sortBy('fecha')->values();
 
         if ($request->query('formato') === 'xlsx') {
-            return $exportador->xlsx("caridad {$anio->nombre}", ['Fecha', 'Tipo', 'Destinatario', 'Entidad', 'Importe', 'Descripción'], $ayudas->map(fn (Ayuda $a) => [
+            [$tipo, $texto] = $this->filtros($request);
+
+            return $exportador->xlsx("caridad {$anio->nombre}", ['Fecha', 'Tipo', 'Destinatario', 'Entidad', 'Importe', 'Descripción'], $this->caridad->deAnio($anio, $tipo, $texto)->sortBy('fecha')->map(fn (Ayuda $a) => [
                 $a->fecha->format('d/m/Y'), $a->tipoNombre(), $a->destinatario, $a->entidad, $a->importe === null ? null : (float) $a->importe, $a->descripcion,
-            ])->all());
+            ])->values()->all());
         }
 
         return $exportador->pdfEnLinea('pdf.memoria-caridad', [
@@ -98,6 +99,18 @@ class CaridadController extends Controller
             'resumen' => $this->caridad->resumen($ayudas),
             'detalle' => $request->boolean('detalle'),
         ], "memoria caridad {$anio->nombre}");
+    }
+
+    /** @return array{0: string|null, 1: string|null} */
+    private function filtros(Request $request): array
+    {
+        $tipo = $request->query('tipo');
+        $texto = $request->query('q');
+
+        return [
+            is_string($tipo) && array_key_exists($tipo, Ayuda::TIPOS) ? $tipo : null,
+            is_string($texto) && trim($texto) !== '' ? trim($texto) : null,
+        ];
     }
 
     /** @return array<string, mixed> */

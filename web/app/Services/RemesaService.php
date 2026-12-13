@@ -66,7 +66,8 @@ class RemesaService
         ];
     }
 
-    public function crear(AnioCofrade $anio, int $cuentaId, Carbon $fechaCobro, string $concepto, bool $incluirDevueltos): Remesa
+    /** @param list<int>|null $soloRecibos */
+    public function crear(AnioCofrade $anio, int $cuentaId, Carbon $fechaCobro, string $concepto, bool $incluirDevueltos, ?array $soloRecibos = null): Remesa
     {
         if ($this->ajustes->idAcreedorSepa() === null) {
             throw new ReglaNegocioException('Falta el CIF de la hermandad. Indícalo en Administración › Ajustes para poder generar remesas.');
@@ -82,8 +83,13 @@ class RemesaService
         }
 
         $validos = $this->candidatos($anio, $incluirDevueltos)['validos'];
+        if ($soloRecibos !== null) {
+            $validos = $validos->whereIn('id', $soloRecibos)->values();
+        }
         if ($validos->isEmpty()) {
-            throw new ReglaNegocioException('No hay recibos domiciliados pendientes con IBAN válido para incluir en la remesa.');
+            throw new ReglaNegocioException($soloRecibos !== null
+                ? 'Marca al menos un recibo para incluirlo en la remesa.'
+                : 'No hay recibos domiciliados pendientes con IBAN válido para incluir en la remesa.');
         }
 
         return DB::transaction(function () use ($anio, $cuenta, $fechaCobro, $concepto, $validos) {

@@ -55,6 +55,15 @@ class ActaService
         ];
     }
 
+    /** @return array{nombre: ?string, cargo: string} */
+    public function tesoreroDeAnio(AnioCofrade $anio): array
+    {
+        $miembros = $this->junta->deAnio($anio);
+        $nombre = $this->miembroConCargo($miembros, 'tesor');
+
+        return ['nombre' => $nombre, 'cargo' => $this->cargoFirmante($miembros, $nombre, 'tesor', 'Tesorero/a')];
+    }
+
     /** @return list<array{nombre: string, cargo: string}> */
     public function miembrosJunta(AnioCofrade $anio): array
     {

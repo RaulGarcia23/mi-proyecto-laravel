@@ -33,7 +33,7 @@ class LibroImpagosDonativosVentasTest extends TestCase
     {
         Hermano::factory()->create(['numero' => 1, 'anio_alta_id' => $this->anio->id]);
         Hermano::factory()->deBaja()->create(['numero' => 2, 'anio_alta_id' => $this->anio->id]);
-        $this->entrarComo('consulta');
+        $this->entrarComo('tesoreria');
 
         $this->get('/hermanos')->assertOk()->assertSee('Libro registro de hermanos');
         $this->get('/hermanos/libro-registro')->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -50,7 +50,7 @@ class LibroImpagosDonativosVentasTest extends TestCase
         $this->recibo($moroso, $anterior, 'devuelto', 'B');
         $this->recibo($moroso, $this->anio, 'pendiente', 'C');
         $this->recibo($reciente, $anterior, 'pendiente', 'D');
-        $this->entrarComo('secretaria');
+        $this->entrarComo('admin');
 
         $this->get('/cuotas/morosos')->assertOk()->assertSee($moroso->nombre_listado)->assertSee($reciente->nombre_listado)->assertSee('Dar de baja a los marcados');
         $this->get('/cuotas/morosos?anios=2')->assertOk()->assertSee($moroso->nombre_listado)->assertDontSee($reciente->nombre_listado)
@@ -66,9 +66,12 @@ class LibroImpagosDonativosVentasTest extends TestCase
         $this->assertSame(3, ReciboCuota::query()->where('hermano_id', $moroso->id)->where('estado', 'anulado')->count());
         $this->assertSame('pendiente', ReciboCuota::query()->where('hermano_id', $reciente->id)->value('estado'));
 
-        $this->entrarComo('consulta');
+        $this->entrarComo('tesoreria');
         $this->get('/cuotas/morosos')->assertOk()->assertDontSee('Dar de baja a los marcados');
         $this->post('/cuotas/morosos/baja', ['ids' => [$reciente->id]])->assertForbidden();
+
+        $this->entrarComo('secretaria');
+        $this->get('/cuotas/morosos')->assertForbidden();
     }
 
     public function test_bienhechores(): void
@@ -162,9 +165,12 @@ class LibroImpagosDonativosVentasTest extends TestCase
         $this->assertSame(1, $datos['censo']['altas']);
         $this->assertSame([['nombre' => 'Anónimo', 'concepto' => 'Manto', 'destino' => null]], $datos['bienhechores']);
 
-        $this->entrarComo('consulta');
-        $this->get('/memoria')->assertOk()->assertDontSee('Bienhechores')->assertDontSee('value="cuentas"', false);
+        $this->entrarComo('secretaria');
+        $this->get('/memoria')->assertOk()->assertDontSee('value="cuentas"', false);
         $this->post('/memoria', ['anio_cofrade_id' => $this->anio->id, 'secciones' => ['cuentas']])->assertSessionHasErrors('secciones.0');
+
+        $this->entrarComo('consulta');
+        $this->get('/memoria')->assertForbidden();
     }
 
     private function recibo(Hermano $hermano, AnioCofrade $anio, string $estado, string $numero): ReciboCuota

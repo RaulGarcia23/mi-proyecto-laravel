@@ -116,7 +116,13 @@
                         <form method="get" action="{{ route('cuotas.recibos') }}" target="_blank">
                             <input type="hidden" name="anio_cofrade_id" value="{{ $anio->id }}">
                             @include('hermanos._filtros', ['campos' => ['q', 'entidad', 'orden'], 'filtro' => null])
-                            <div class="mt-3 d-flex flex-wrap gap-2">
+                            <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+                                <label class="small text-muted" for="por_hoja">Recibos por hoja</label>
+                                <select class="form-select w-auto" id="por_hoja" name="por_hoja">
+                                    @foreach ([1, 2, 3] as $n)
+                                        <option value="{{ $n }}" @selected($n === 3)>{{ $n }}</option>
+                                    @endforeach
+                                </select>
                                 <button class="btn btn-primary" name="formato" value="pdf"><i class="bi bi-file-earmark-pdf me-1"></i> Recibos PDF</button>
                                 <button class="btn btn-outline-success" name="formato" value="xlsx"><i class="bi bi-file-earmark-excel me-1"></i> Relación Excel</button>
                             </div>

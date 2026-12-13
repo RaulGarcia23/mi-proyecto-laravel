@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\DAO\Contracts\ActividadDaoInterface;
 use App\DAO\Contracts\AjusteDaoInterface;
 use App\DAO\Contracts\AnioCofradeDaoInterface;
+use App\DAO\Contracts\ArqueoDaoInterface;
 use App\DAO\Contracts\AyudaDaoInterface;
 use App\DAO\Contracts\CargoDaoInterface;
 use App\DAO\Contracts\CategoriaMovimientoDaoInterface;
@@ -30,6 +31,7 @@ use App\DAO\Contracts\ReunionDaoInterface;
 use App\DAO\Contracts\SitioCortejoDaoInterface;
 use App\DAO\Contracts\SolicitudAltaDaoInterface;
 use App\DAO\Contracts\SolicitudBajaDaoInterface;
+use App\DAO\Contracts\SolicitudCertificadoDaoInterface;
 use App\DAO\Contracts\SolicitudPapeletaDaoInterface;
 use App\DAO\Contracts\SorteoLoteriaDaoInterface;
 use App\DAO\Contracts\TitularDaoInterface;
@@ -40,6 +42,7 @@ use App\DAO\Contracts\VentaDaoInterface;
 use App\DAO\Eloquent\ActividadDao;
 use App\DAO\Eloquent\AjusteDao;
 use App\DAO\Eloquent\AnioCofradeDao;
+use App\DAO\Eloquent\ArqueoDao;
 use App\DAO\Eloquent\AyudaDao;
 use App\DAO\Eloquent\CargoDao;
 use App\DAO\Eloquent\CategoriaMovimientoDao;
@@ -65,6 +68,7 @@ use App\DAO\Eloquent\ReunionDao;
 use App\DAO\Eloquent\SitioCortejoDao;
 use App\DAO\Eloquent\SolicitudAltaDao;
 use App\DAO\Eloquent\SolicitudBajaDao;
+use App\DAO\Eloquent\SolicitudCertificadoDao;
 use App\DAO\Eloquent\SolicitudPapeletaDao;
 use App\DAO\Eloquent\SorteoLoteriaDao;
 use App\DAO\Eloquent\TitularDao;
@@ -81,6 +85,7 @@ class DaoServiceProvider extends ServiceProvider
         ActividadDaoInterface::class => ActividadDao::class,
         AjusteDaoInterface::class => AjusteDao::class,
         AnioCofradeDaoInterface::class => AnioCofradeDao::class,
+        ArqueoDaoInterface::class => ArqueoDao::class,
         AyudaDaoInterface::class => AyudaDao::class,
         CargoDaoInterface::class => CargoDao::class,
         CategoriaMovimientoDaoInterface::class => CategoriaMovimientoDao::class,
@@ -106,6 +111,7 @@ class DaoServiceProvider extends ServiceProvider
         SitioCortejoDaoInterface::class => SitioCortejoDao::class,
         SolicitudAltaDaoInterface::class => SolicitudAltaDao::class,
         SolicitudBajaDaoInterface::class => SolicitudBajaDao::class,
+        SolicitudCertificadoDaoInterface::class => SolicitudCertificadoDao::class,
         SolicitudPapeletaDaoInterface::class => SolicitudPapeletaDao::class,
         SorteoLoteriaDaoInterface::class => SorteoLoteriaDao::class,
         TitularDaoInterface::class => TitularDao::class,

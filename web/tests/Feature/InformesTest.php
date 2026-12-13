@@ -23,7 +23,7 @@ class InformesTest extends TestCase
         Hermano::factory()->create(['numero' => 1, 'nombre' => 'Mayor', 'cabeza_familia' => 'FAMILIA UNO', 'entidad_pago_id' => $banco->id, 'anio_alta_id' => $this->anio->id])->forceFill(['fecha_nacimiento' => '1980-01-01'])->save();
         Hermano::factory()->create(['numero' => 2, 'nombre' => 'Menor', 'cabeza_familia' => 'FAMILIA UNO', 'entidad_pago_id' => $banco->id, 'anio_alta_id' => $this->anio->id])->forceFill(['fecha_nacimiento' => now()->subYears(10)->toDateString()])->save();
         Hermano::factory()->create(['numero' => 3, 'nombre' => 'Baja', 'anio_alta_id' => $this->anio->id])->forceFill(['baja' => true])->save();
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
     }
 
     public function test_todos_los_listados_se_muestran(): void
@@ -59,14 +59,19 @@ class InformesTest extends TestCase
         $this->get('/etiquetas')->assertOk();
         $this->get('/etiquetas/pdf?modo=hermano')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/etiquetas/pdf?modo=familia&columnas=2&filas=5&saltar=3')->assertOk();
+        $this->get('/etiquetas/pdf?modo=familia_nombres')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get('/etiquetas/pdf?modo=familia_sin_nombre')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/etiquetas/pdf?modo=otro')->assertSessionHasErrors('modo');
         $this->get('/etiquetas/pdf?modo=hermano&columnas=9')->assertSessionHasErrors('columnas');
     }
 
     public function test_cuotas_resumen_y_recibos(): void
     {
-        $this->get('/cuotas')->assertOk()->assertSee('Unicaja (Alcalá)')->assertSee('18,00 €');
+        $this->entrarComo('tesoreria');
+        $this->get('/cuotas')->assertOk()->assertSee('Unicaja (Alcalá)')->assertSee('18,00 €')->assertSee('Recibos por hoja');
         $this->get('/cuotas/recibos')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get('/cuotas/recibos?por_hoja=1')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get('/cuotas/recibos?por_hoja=4')->assertSessionHasErrors('por_hoja');
         $this->get('/cuotas/recibos?formato=xlsx')->assertOk();
         $this->get('/cuotas/resumen')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/cuotas/resumen?formato=xlsx')->assertOk();
@@ -77,7 +82,7 @@ class InformesTest extends TestCase
     public function test_recibos_sin_importe_muestran_error(): void
     {
         $sinImporte = AnioCofrade::factory()->create(['anio_inicio' => 1990]);
-
+        $this->entrarComo('tesoreria');
         $this->from('/cuotas')->get("/cuotas/recibos?anio_cofrade_id={$sinImporte->id}")
             ->assertRedirect('/cuotas')
             ->assertSessionHas('error');
@@ -85,6 +90,13 @@ class InformesTest extends TestCase
 
     public function test_dashboard(): void
     {
-        $this->get('/gestion')->assertOk()->assertSee('Hermanos activos')->assertSee('18,00 €');
+        $this->get('/gestion')->assertOk()->assertSee('Hermanos activos')->assertSee('Altas por año cofrade')->assertDontSee('Recaudación prevista');
+
+        $this->entrarComo('tesoreria');
+        $this->get('/gestion')->assertOk()->assertSee('Hermanos activos')->assertSee('18,00 €')->assertDontSee('Altas por año cofrade');
+
+        $this->entrarComo('consulta');
+        $this->get('/gestion')->assertOk()->assertSee('Próximos actos')->assertSee('Costaleros')
+            ->assertDontSee('Pendiente')->assertDontSee('Recaudación prevista')->assertDontSee('Altas por año cofrade')->assertDontSee('Accesos rápidos');
     }
 }

@@ -10,6 +10,7 @@
         table.hoja td { width: {{ $config['ancho_mm'] }}mm; height: {{ $config['alto_mm'] }}mm; padding: 0; vertical-align: middle; }
         .celda { height: {{ $config['alto_mm'] - 8 }}mm; padding: 4mm 5mm; overflow: hidden; }
         .nombre { font-weight: bold; }
+        .apretada { font-size: 7.5pt; }
         .salto { page-break-after: always; }
     </style>
 </head>
@@ -20,10 +21,10 @@
             <tr>
                 @foreach ($fila as $etiqueta)
                     <td>
-                        <div class="celda">
+                        <div @class(['celda', 'apretada' => $etiqueta && count($etiqueta->lineas) > 5])>
                             @if ($etiqueta)
                                 @foreach ($etiqueta->lineas as $linea)
-                                    <div @class(['nombre' => $loop->first])>{{ $linea }}</div>
+                                    <div @class(['nombre' => $loop->index < $etiqueta->nombres])>{{ $linea }}</div>
                                 @endforeach
                             @endif
                         </div>

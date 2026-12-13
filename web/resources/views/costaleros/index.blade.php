@@ -34,7 +34,7 @@
                         @foreach ($costaleros as $costalero)
                             <tr>
                                 <td class="fw-semibold">{{ $loop->first ? (is_int($trabajadera) ? 'Nº '.$trabajadera : $trabajadera) : '' }}</td>
-                                <td><a href="{{ route('hermanos.show', $costalero->id) }}" class="text-body">{{ $costalero->nombre_listado }}</a> <span class="small text-muted">nº {{ $costalero->numero }}</span></td>
+                                <td>@can('hermanos.ver')<a href="{{ route('hermanos.show', $costalero->id) }}" class="text-body">{{ $costalero->nombre_listado }}</a>@else{{ $costalero->nombre_listado }}@endcan <span class="small text-muted">nº {{ $costalero->numero }}</span></td>
                                 <td class="text-end">{{ $costalero->altura_cm ? $costalero->altura_cm.' cm' : '—' }}</td>
                                 <td>{{ \App\Models\Hermano::PUESTOS_COSTALERO[$costalero->puesto_costalero] ?? '' }}</td>
                                 <td class="small">{{ $costalero->telefono }}</td>

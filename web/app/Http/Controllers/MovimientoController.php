@@ -124,6 +124,14 @@ class MovimientoController extends Controller
         return redirect()->route('tesoreria.movimientos.index')->with('ok', 'Movimiento eliminado.');
     }
 
+    public function marcarPagados(Request $request): RedirectResponse
+    {
+        $datos = $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']], ['ids.required' => 'Marca al menos un movimiento.']);
+        $total = $this->tesoreria->marcarPagados(array_values(array_map('intval', $datos['ids'])));
+
+        return back()->with('ok', $total === 1 ? '1 movimiento marcado como pagado / cobrado.' : "{$total} movimientos marcados como pagados / cobrados.");
+    }
+
     private function filtro(Request $request): FiltroMovimientos
     {
         $filtro = FiltroMovimientos::desdeArray($request->query());

@@ -179,6 +179,16 @@ class CobroController extends Controller
         return back()->with('ok', $total === 1 ? '1 hermano dado de baja.' : "{$total} hermanos dados de baja.");
     }
 
+    public function justificante(int $id, ActaService $actas): Response
+    {
+        $recibo = $this->cobros->paraJustificante($id);
+
+        return $this->exportador->pdfEnLinea('pdf.justificante-cuota', [
+            'recibo' => $recibo,
+            'tesorero' => $actas->tesoreroDeAnio($this->anios->actual()),
+        ], "justificante-cuota-{$recibo->numero}");
+    }
+
     public function mayoria(Request $request, CuotaService $cuotas): Response
     {
         $anio = $this->anios->obtener($request->integer('anio_cofrade_id') ?: null);

@@ -48,6 +48,14 @@ class EstacionService
         return $this->estaciones->deAnio($anio);
     }
 
+    /** @return Collection<int, Papeleta> */
+    public function historialDe(int $hermanoId): Collection
+    {
+        return $this->estaciones->papeletasDeHermano($hermanoId)
+            ->sortByDesc(fn (Papeleta $p) => $p->estacion->anioCofrade->anio_inicio)
+            ->values();
+    }
+
     /** @param array<string, mixed> $datos */
     public function guardarDatos(Estacion $estacion, array $datos): Estacion
     {
@@ -229,6 +237,31 @@ class EstacionService
 
             return $papeleta;
         });
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array{0: int, 1: list<string>}
+     */
+    public function aceptarSolicitudes(Estacion $estacion, array $ids): array
+    {
+        $aceptadas = 0;
+        $errores = [];
+        foreach ($this->solicitudes->pendientes($estacion)->whereIn('id', $ids)->modelKeys() as $id) {
+            $solicitud = $this->solicitud((int) $id);
+            try {
+                $this->aceptarSolicitud($solicitud, null);
+                $aceptadas++;
+            } catch (ReglaNegocioException $e) {
+                $errores[] = $solicitud->hermano->nombre_completo.': '.$e->getMessage();
+            }
+        }
+
+        if ($aceptadas === 0 && $errores === []) {
+            throw new ReglaNegocioException('Marca al menos una solicitud pendiente.');
+        }
+
+        return [$aceptadas, $errores];
     }
 
     public function rechazarSolicitud(SolicitudPapeleta $solicitud, ?string $motivo): SolicitudPapeleta

@@ -10,6 +10,33 @@
 @endsection
 
 @section('contenido')
+    @if ($certificados->isNotEmpty())
+        <div class="card mb-4 border-primary">
+            <div class="card-header fw-semibold"><i class="bi bi-patch-check me-1"></i> Certificados pedidos desde la zona de hermanos ({{ $certificados->count() }})</div>
+            <ul class="list-group list-group-flush">
+                @foreach ($certificados as $certificado)
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span>
+                            <a href="{{ route('hermanos.show', $certificado->hermano_id) }}" class="fw-semibold">nº {{ $certificado->hermano->numero }} · {{ $certificado->hermano->nombre_listado }}</a>
+                            <span class="small text-muted d-block">{{ $certificado->created_at?->format('d/m/Y H:i') }}{{ $certificado->motivo ? ' · «'.$certificado->motivo.'»' : '' }}</span>
+                        </span>
+                        <span class="d-flex gap-1">
+                            <a href="{{ route('hermanos.certificado', $certificado->hermano_id) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i> Generar</a>
+                            <form method="post" action="{{ route('hermanos.solicitudes-certificado.cerrar', [$certificado->id, 'preparado']) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-success" data-bs-toggle="tooltip" title="Firmado y listo para recoger"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                            <form method="post" action="{{ route('hermanos.solicitudes-certificado.cerrar', [$certificado->id, 'descartada']) }}" data-confirmar="¿Descartar esta petición de certificado?">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-secondary" title="Descartar"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if ($bajas->isNotEmpty())
         <div class="card mb-4 border-danger">
             <div class="card-header fw-semibold"><i class="bi bi-door-open me-1"></i> Solicitudes de baja ({{ $bajas->count() }})</div>
@@ -22,7 +49,10 @@
                             <span class="small text-muted d-block">{{ $baja->created_at?->format('d/m/Y H:i') }}{{ $baja->motivo ? ' · «'.$baja->motivo.'»' : '' }}</span>
                         </span>
                         <span class="d-flex gap-1">
-                            <a href="{{ route('hermanos.show', $baja->hermano_id) }}" class="btn btn-sm btn-outline-danger">Ir a la ficha para darle de baja</a>
+                            @unless ($baja->hermano->baja)
+                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#modal-baja"
+                                        data-accion="{{ route('hermanos.baja', $baja->hermano_id) }}" data-titulo="Dar de baja a {{ $baja->hermano->nombre_completo }}"><i class="bi bi-person-x me-1"></i> Dar de baja</button>
+                            @endunless
                             <form method="post" action="{{ route('hermanos.solicitudes-baja.cerrar', [$baja->id, 'tramitada']) }}">
                                 @csrf
                                 <button class="btn btn-sm btn-outline-success" title="Marcar como tramitada"><i class="bi bi-check-lg"></i></button>
@@ -35,6 +65,38 @@
                     </li>
                 @endforeach
             </ul>
+        </div>
+
+        <div class="modal fade" id="modal-baja" tabindex="-1" aria-labelledby="titulo-modal-baja" aria-hidden="true" data-modal-accion>
+            <div class="modal-dialog">
+                <form class="modal-content" method="post" action="#">
+                    @csrf
+                    <input type="hidden" name="volver_solicitudes" value="1">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="titulo-modal-baja" data-modal-titulo>Dar de baja</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" for="fecha_baja">Fecha de baja</label>
+                            <input type="date" class="form-control" id="fecha_baja" name="fecha_baja" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" required>
+                        </div>
+                        <div>
+                            <label class="form-label" for="causa_baja_id">Motivo</label>
+                            <select class="form-select" id="causa_baja_id" name="causa_baja_id" required>
+                                @foreach ($causasBaja as $causa)
+                                    <option value="{{ $causa->id }}" @selected(str_contains(mb_strtolower($causa->nombre), 'volunt'))>{{ $causa->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-text mt-2">La solicitud quedará marcada como tramitada.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button class="btn btn-danger"><i class="bi bi-person-x me-1"></i> Confirmar baja</button>
+                    </div>
+                </form>
+            </div>
         </div>
     @endif
 

@@ -33,6 +33,12 @@ class PapeletaController extends Controller
             'anio' => $anio,
             'estacion' => $estacion,
             'filtro' => $filtro,
+            'filtroQuery' => ['anio_cofrade_id' => $anio->id] + array_filter([
+                'sitio' => $filtro['sitio'],
+                'trono' => $filtro['trono'],
+                'pagada' => $filtro['pagada'] === null ? null : (int) $filtro['pagada'],
+                'q' => $filtro['texto'],
+            ], fn ($valor) => $valor !== null),
             'papeletas' => $this->estaciones->papeletas($estacion, $filtro),
             'solicitudes' => $this->estaciones->solicitudesPendientes($estacion),
             'rechazadas' => $this->estaciones->solicitudesRechazadas($estacion),
@@ -159,6 +165,24 @@ class PapeletaController extends Controller
         $papeleta = $this->estaciones->aceptarSolicitud($this->estaciones->solicitud($id), $tramo === null ? null : (int) $tramo);
 
         return back()->with('ok', "Solicitud aceptada: papeleta nº {$papeleta->numero} para {$papeleta->hermano->nombre_completo}.");
+    }
+
+    public function aceptarSolicitudes(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'anio_cofrade_id' => ['required', 'integer', 'exists:anios_cofrades,id'],
+            'solicitudes' => ['required', 'array', 'min:1'],
+            'solicitudes.*' => ['integer'],
+        ], ['solicitudes.required' => 'Marca al menos una solicitud.']);
+        $estacion = $this->estaciones->deAnio($this->anios->obtener((int) $datos['anio_cofrade_id']));
+        [$aceptadas, $errores] = $this->estaciones->aceptarSolicitudes($estacion, array_values(array_map('intval', $datos['solicitudes'])));
+
+        $respuesta = back();
+        if ($aceptadas > 0) {
+            $respuesta = $respuesta->with('ok', $aceptadas === 1 ? '1 solicitud aceptada.' : "{$aceptadas} solicitudes aceptadas.");
+        }
+
+        return $errores === [] ? $respuesta : $respuesta->with('error', 'No se han podido aceptar: '.implode(' · ', $errores));
     }
 
     public function rechazarSolicitud(Request $request, int $id): RedirectResponse

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActaController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AjusteController;
+use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BusquedaController;
 use App\Http\Controllers\CaridadController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\PresupuestoController;
 use App\Http\Controllers\PrimerosPasosController;
 use App\Http\Controllers\ProteccionDatosController;
+use App\Http\Controllers\RegistroActividadController;
 use App\Http\Controllers\RemesaController;
 use App\Http\Controllers\ReunionController;
 use App\Http\Controllers\SolicitudAltaController;
@@ -100,6 +102,11 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::delete('papeleta', 'anular')->name('papeleta.anular');
         Route::get('papeleta/{id}/pdf', 'pdf')->name('papeleta.pdf');
         Route::get('cuotas', 'cuotas')->name('cuotas');
+        Route::get('cuotas/{id}/justificante', 'justificante')->name('cuotas.justificante');
+        Route::get('loteria', 'loteria')->name('loteria');
+        Route::get('documentos', 'documentos')->name('documentos');
+        Route::get('carnet', 'carnet')->name('carnet');
+        Route::post('certificado', 'pedirCertificado')->middleware('throttle:5,1')->name('certificado');
         Route::get('contrasena', 'contrasena')->name('contrasena');
         Route::put('contrasena', 'guardarContrasena')->middleware('throttle:10,1')->name('contrasena.cambiar');
         Route::post('gestion', 'gestion')->name('gestion');
@@ -143,6 +150,7 @@ Route::middleware('auth:web')->group(function () {
             Route::get('{id}/editar', 'edit')->name('edit');
             Route::put('{id}', 'update')->name('update');
             Route::delete('{id}', 'destroy')->name('destroy');
+            Route::post('solicitudes/aceptar', 'aceptarSolicitudes')->name('solicitudes.aceptar-varias');
             Route::post('solicitudes/{id}/aceptar', 'aceptarSolicitud')->name('solicitudes.aceptar');
             Route::post('solicitudes/{id}/rechazar', 'rechazarSolicitud')->name('solicitudes.rechazar');
             Route::post('solicitudes/{id}/recuperar', 'recuperarSolicitud')->name('solicitudes.recuperar');
@@ -177,14 +185,14 @@ Route::middleware('auth:web')->group(function () {
             Route::post('talonarios/{talonarioId}/deshacer-liquidacion', 'deshacerLiquidacion')->whereNumber('talonarioId')->name('deshacer-liquidacion');
             Route::post('talonarios/{talonarioId}/anular', 'anular')->whereNumber('talonarioId')->name('anular');
         });
+        Route::get('/', 'index')->name('index');
         Route::middleware('permission:loteria.ver')->group(function () {
-            Route::get('/', 'index')->name('index');
             Route::get('{id}', 'show')->name('show');
             Route::get('{id}/exportar', 'exportar')->name('exportar');
         });
     });
 
-    Route::middleware('permission:hermanos.ver')->group(function () {
+    Route::middleware('permission:costaleros.ver')->group(function () {
         Route::get('costaleros', [CostaleroController::class, 'index'])->name('costaleros.index');
         Route::get('costaleros/pdf', [CostaleroController::class, 'pdf'])->name('costaleros.pdf');
     });
@@ -219,6 +227,7 @@ Route::middleware('auth:web')->group(function () {
         Route::post('hermanos/solicitudes-alta/{id}/descartar', [SolicitudAltaController::class, 'descartar'])->name('hermanos.solicitudes-alta.descartar');
         Route::post('hermanos/solicitudes-alta/{id}/recuperar', [SolicitudAltaController::class, 'recuperar'])->name('hermanos.solicitudes-alta.recuperar');
         Route::post('hermanos/solicitudes-baja/{id}/{estado}', [SolicitudAltaController::class, 'cerrarBaja'])->whereIn('estado', ['tramitada', 'descartada'])->name('hermanos.solicitudes-baja.cerrar');
+        Route::post('hermanos/solicitudes-certificado/{id}/{estado}', [SolicitudAltaController::class, 'cerrarCertificado'])->whereIn('estado', ['preparado', 'descartada'])->name('hermanos.solicitudes-certificado.cerrar');
     });
 
     Route::prefix('hermanos')->name('hermanos.')->controller(HermanoController::class)->group(function () {
@@ -230,15 +239,17 @@ Route::middleware('auth:web')->group(function () {
             Route::delete('{id}', 'destroy')->name('destroy');
             Route::post('{id}/baja', 'baja')->name('baja');
             Route::post('{id}/reactivar', 'reactivar')->name('reactivar');
+            Route::get('{id}/certificado', 'certificado')->name('certificado');
         });
+        Route::get('/', 'index')->name('index');
+        Route::get('{id}', 'show')->name('show');
         Route::middleware('permission:hermanos.ver')->group(function () {
-            Route::get('/', 'index')->name('index');
             Route::get('buscar', 'buscar')->name('buscar');
             Route::get('solicitud', 'solicitud')->name('solicitud');
             Route::get('fichas', 'fichas')->name('fichas');
             Route::get('libro-registro', 'libroRegistro')->name('libro-registro');
-            Route::get('{id}', 'show')->name('show');
             Route::get('{id}/ficha', 'ficha')->name('ficha');
+            Route::get('{id}/carnet', 'carnet')->name('carnet');
             Route::get('{id}/solicitud', 'solicitud')->name('solicitud.hermano');
         });
     });
@@ -271,6 +282,7 @@ Route::middleware('auth:web')->group(function () {
             Route::post('morosos/baja', [CobroController::class, 'bajaImpago'])->middleware('permission:hermanos.editar')->name('morosos.baja');
             Route::get('mayoria', [CobroController::class, 'mayoria'])->name('mayoria');
             Route::get('remesas', [RemesaController::class, 'index'])->name('remesas.index');
+            Route::get('cobro/{id}/justificante', [CobroController::class, 'justificante'])->name('cobro.justificante');
         });
         Route::middleware('permission:cuotas.editar')->group(function () {
             Route::post('cobro/generar', [CobroController::class, 'generar'])->name('cobro.generar');
@@ -432,8 +444,11 @@ Route::middleware('auth:web')->group(function () {
             Route::get('informe', [TesoreriaController::class, 'informe'])->name('informe');
             Route::get('presupuesto', [PresupuestoController::class, 'index'])->name('presupuesto');
             Route::get('presupuesto/exportar', [PresupuestoController::class, 'exportar'])->name('presupuesto.exportar');
+            Route::get('arqueo', [ArqueoController::class, 'index'])->name('arqueo');
         });
         Route::middleware('permission:tesoreria.editar')->group(function () {
+            Route::post('arqueo', [ArqueoController::class, 'store'])->name('arqueo.store');
+            Route::delete('arqueo/{id}', [ArqueoController::class, 'destroy'])->name('arqueo.destroy');
             Route::put('presupuesto', [PresupuestoController::class, 'update'])->name('presupuesto.update');
             Route::post('presupuesto/copiar', [PresupuestoController::class, 'copiar'])->name('presupuesto.copiar');
         });
@@ -451,6 +466,7 @@ Route::middleware('auth:web')->group(function () {
             Route::middleware('permission:tesoreria.editar')->group(function () {
                 Route::get('nuevo', 'create')->name('create');
                 Route::post('/', 'store')->name('store');
+                Route::post('pagados', 'marcarPagados')->name('pagados');
                 Route::get('{id}/editar', 'edit')->name('edit');
                 Route::put('{id}', 'update')->name('update');
                 Route::delete('{id}', 'destroy')->name('destroy');
@@ -516,6 +532,7 @@ Route::middleware('auth:web')->group(function () {
 
     Route::middleware('permission:usuarios.gestionar')->group(function () {
         Route::get('ajustes', [AjusteController::class, 'index'])->name('ajustes.index');
+        Route::get('actividad', RegistroActividadController::class)->name('actividad.index');
         Route::put('ajustes', [AjusteController::class, 'update'])->name('ajustes.update');
         Route::post('primeros-pasos/omitir', [PrimerosPasosController::class, 'omitir'])->name('primeros-pasos.omitir');
         Route::post('primeros-pasos/restaurar', [PrimerosPasosController::class, 'restaurar'])->name('primeros-pasos.restaurar');

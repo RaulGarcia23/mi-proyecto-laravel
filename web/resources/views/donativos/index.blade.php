@@ -10,7 +10,7 @@
             @endforeach
         </select>
     </form>
-    <a href="{{ route('donativos.exportar', ['anio_cofrade_id' => $anio->id]) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+    <a href="{{ route('donativos.exportar', array_filter(['anio_cofrade_id' => $anio->id, 'tipo' => $tipo, 'q' => $texto])) }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
     @can('donativos.editar')
         <a href="{{ route('donativos.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nuevo donativo</a>
     @endcan

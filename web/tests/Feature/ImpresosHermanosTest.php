@@ -18,7 +18,7 @@ class ImpresosHermanosTest extends TestCase
     {
         parent::setUp();
         $this->anio = $this->anioActualConImporte();
-        $this->entrarComo('consulta');
+        $this->entrarComo('tesoreria');
     }
 
     public function test_solicitud_de_alta_en_blanco_y_rellena(): void

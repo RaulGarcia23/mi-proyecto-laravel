@@ -13,9 +13,11 @@ class DashboardController extends Controller
     public function __invoke(Request $request, DashboardService $dashboard, AvisoService $avisos, AgendaService $agenda): View
     {
         $usuario = $request->user();
+        $gestiona = $usuario?->canAny(['hermanos.editar', 'listados.ver', 'cuotas.ver', 'tesoreria.ver', 'usuarios.gestionar']) ?? false;
 
         return view('dashboard', $dashboard->resumen() + [
-            'avisos' => $usuario ? $avisos->paraUsuario($usuario) : [],
+            'gestiona' => $gestiona,
+            'avisos' => $usuario && $gestiona ? $avisos->paraUsuario($usuario) : [],
             'primerosPasos' => $usuario ? $avisos->primerosPasos($usuario) : null,
             'proximos' => $agenda->proximos(30, 5),
         ]);

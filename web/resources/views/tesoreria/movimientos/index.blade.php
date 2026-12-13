@@ -110,10 +110,23 @@
     </div>
 
     <div class="card">
+        @can('tesoreria.editar')
+            @if ($movimientos->contains('estado', 'pendiente'))
+                <div class="card-header d-flex justify-content-end">
+                    <form id="pagar-movimientos" method="post" action="{{ route('tesoreria.movimientos.pagados') }}" data-confirmar="¿Marcar los movimientos seleccionados como pagados / cobrados?" data-confirmar-boton="Marcar">
+                        @csrf
+                        <button class="btn btn-sm btn-outline-success"><i class="bi bi-check2-all me-1"></i> Marcar seleccionados como pagados / cobrados</button>
+                    </form>
+                </div>
+            @endif
+        @endcan
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
                 <thead>
                 <tr>
+                    @can('tesoreria.editar')
+                        <th class="ps-3" style="width: 1%"><input class="form-check-input" type="checkbox" data-marcar-todos="ids[]" aria-label="Marcar todos los pendientes"></th>
+                    @endcan
                     <th class="ps-3">Fecha</th>
                     <th>Concepto</th>
                     <th class="d-none d-md-table-cell">Categoría</th>
@@ -126,6 +139,13 @@
                 <tbody>
                 @forelse ($movimientos as $movimiento)
                     <tr>
+                        @can('tesoreria.editar')
+                            <td class="ps-3">
+                                @if ($movimiento->estado === 'pendiente')
+                                    <input class="form-check-input" type="checkbox" name="ids[]" value="{{ $movimiento->id }}" form="pagar-movimientos" aria-label="Marcar {{ $movimiento->concepto }}">
+                                @endif
+                            </td>
+                        @endcan
                         <td class="ps-3 text-nowrap">{{ $movimiento->fecha->format('d/m/Y') }}</td>
                         <td>
                             <a href="{{ route('tesoreria.movimientos.show', $movimiento->id) }}" class="fw-semibold text-body">{{ $movimiento->concepto }}</a>
@@ -154,7 +174,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-journal-x fs-3 d-block mb-2"></i>No hay movimientos con estos filtros.</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-journal-x fs-3 d-block mb-2"></i>No hay movimientos con estos filtros.</td></tr>
                 @endforelse
                 </tbody>
             </table>

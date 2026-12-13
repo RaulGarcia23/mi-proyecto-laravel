@@ -39,7 +39,7 @@ class EstadisticasHermanosTest extends TestCase
         $this->assertSame(3, $resumen['antiguedad']['Menos de 5 años']);
         $this->assertSame([true, false, false], array_column($resumen['anios'], 'inicial'));
 
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
         $this->get('/estadisticas')->assertOk()->assertSee('Censo inicial');
         $this->get('/gestion')->assertOk()->assertSee('Sin contar '.$hace2->nombre.', el censo inicial (2 hermanos)');
     }
@@ -47,7 +47,7 @@ class EstadisticasHermanosTest extends TestCase
     public function test_pagina_y_excel(): void
     {
         $this->anioActualConImporte();
-        $this->entrarComo('consulta');
+        $this->entrarComo('secretaria');
 
         $this->get('/estadisticas')->assertOk()->assertSee('Evolución del censo');
         $this->get('/estadisticas/exportar')->assertOk();

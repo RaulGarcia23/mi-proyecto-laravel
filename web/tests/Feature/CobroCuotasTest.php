@@ -98,14 +98,16 @@ class CobroCuotasTest extends TestCase
         $this->get('/cuotas/morosos?formato=xlsx')->assertOk();
     }
 
-    public function test_consulta_ve_pero_no_cobra(): void
+    public function test_ni_secretaria_ni_la_directiva_ven_los_cobros(): void
     {
         [$recibo] = $this->recibos(1);
-        $this->entrarComo('consulta');
 
-        $this->get('/cuotas/cobro')->assertOk()->assertDontSee('Marcar seleccionados como cobrados');
-        $this->post('/cuotas/cobro/cobrar', ['ids' => [$recibo->id], 'fecha' => now()->toDateString()])->assertForbidden();
-        $this->post('/cuotas/cobro/generar', ['anio_cofrade_id' => $this->anio->id])->assertForbidden();
+        foreach (['consulta', 'secretaria'] as $rol) {
+            $this->entrarComo($rol);
+            $this->get('/cuotas/cobro')->assertForbidden();
+            $this->post('/cuotas/cobro/cobrar', ['ids' => [$recibo->id], 'fecha' => now()->toDateString()])->assertForbidden();
+            $this->post('/cuotas/cobro/generar', ['anio_cofrade_id' => $this->anio->id])->assertForbidden();
+        }
     }
 
     /** @return list<ReciboCuota> */

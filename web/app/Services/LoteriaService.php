@@ -430,4 +430,33 @@ class LoteriaService
     {
         return $this->sorteos->talonariosSinLiquidar();
     }
+
+    /** @return SupportCollection<int, array{sorteo: SorteoLoteria, series: SupportCollection<int, Talonario>, decimos: int, a_pagar: float, pagado: float, debe: float}> */
+    public function deHermano(?int $hermanoId): SupportCollection
+    {
+        if ($hermanoId === null) {
+            return collect();
+        }
+
+        return $this->sorteos->talonariosDeHermano($hermanoId)->toBase()
+            ->groupBy('sorteo_loteria_id')
+            ->map(function (SupportCollection $series) {
+                /** @var Talonario $primera */
+                $primera = $series->first();
+                $precio = (float) $primera->sorteo->precio;
+                $aPagar = round($series->sum(fn (Talonario $t) => $t->aLiquidar($precio)), 2);
+                $pagado = round((float) $series->sum(fn (Talonario $t) => (float) $t->liquidado), 2);
+
+                return [
+                    'sorteo' => $primera->sorteo,
+                    'series' => $series->sortBy('numero')->values(),
+                    'decimos' => (int) $series->sum('participaciones'),
+                    'a_pagar' => $aPagar,
+                    'pagado' => $pagado,
+                    'debe' => round(max(0, $aPagar - $pagado), 2),
+                ];
+            })
+            ->sortByDesc(fn (array $fila) => [$fila['sorteo']->fecha_sorteo->timestamp ?? 0, $fila['sorteo']->id])
+            ->values();
+    }
 }

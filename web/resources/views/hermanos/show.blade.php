@@ -6,9 +6,13 @@
 @endsection
 
 @section('acciones')
-    <a href="{{ route('hermanos.ficha', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i> Ficha PDF</a>
-    <a href="{{ route('hermanos.solicitud.hermano', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Hoja de alta rellena, para firmar"><i class="bi bi-file-earmark-text me-1"></i> Hoja de alta</a>
+    @can('hermanos.ver')
+        <a href="{{ route('hermanos.ficha', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i> Ficha PDF</a>
+        <a href="{{ route('hermanos.carnet', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Carnet de hermano para imprimir y recortar"><i class="bi bi-person-badge me-1"></i> Carnet</a>
+        <a href="{{ route('hermanos.solicitud.hermano', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Hoja de alta rellena, para firmar"><i class="bi bi-file-earmark-text me-1"></i> Hoja de alta</a>
+    @endcan
     @can('hermanos.editar')
+        <a href="{{ route('hermanos.certificado', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Certificado de pertenencia y antigüedad, para firmar"><i class="bi bi-patch-check me-1"></i> Certificado</a>
         <a href="{{ route('hermanos.datos-personales', $hermano->id) }}" target="_blank" class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Todo lo que la hermandad guarda de este hermano (derecho de acceso)"><i class="bi bi-shield-check me-1"></i> Sus datos (RGPD)</a>
     @endcan
     @can('usuarios.gestionar')
@@ -109,6 +113,19 @@
                     </dl>
                 </div>
             </div>
+            @if ($papeletas->isNotEmpty())
+                <div class="card mt-3">
+                    <div class="card-header fw-semibold"><i class="bi bi-ticket-perforated me-1"></i> Papeletas de sitio</div>
+                    <ul class="list-group list-group-flush small" style="max-height: 18rem; overflow: auto">
+                        @foreach ($papeletas as $papeleta)
+                            <li class="list-group-item d-flex justify-content-between gap-2">
+                                <span class="fw-semibold text-nowrap">{{ $papeleta->estacion->anioCofrade->nombre }}</span>
+                                <span class="text-end">{{ $papeleta->sitio->nombre }}{{ $papeleta->trono ? ' · '.$papeleta->trono->nombre : '' }}{{ $papeleta->tramo ? ' · tramo '.$papeleta->tramo : '' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
 
         <div class="col-lg-8">
@@ -144,6 +161,31 @@
                 <div class="card mb-3">
                     <div class="card-header fw-semibold"><i class="bi bi-journal-text me-1"></i> Observaciones</div>
                     <div class="card-body" style="white-space: pre-line">{{ $hermano->observaciones }}</div>
+                </div>
+            @endif
+            @if ($recibos->isNotEmpty())
+                <div class="card mb-3">
+                    <div class="card-header fw-semibold"><i class="bi bi-cash-coin me-1"></i> Cuotas</div>
+                    <div class="table-responsive" style="max-height: 16rem">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="sticky-top"><tr><th class="ps-3">Año</th><th>Recibo</th><th class="text-end">Importe</th><th>Estado</th><th></th></tr></thead>
+                            <tbody>
+                            @foreach ($recibos as $recibo)
+                                <tr>
+                                    <td class="ps-3">{{ $recibo->anioCofrade->nombre }}</td>
+                                    <td class="small text-muted">{{ $recibo->numero }}</td>
+                                    <td class="text-end">@euros($recibo->importe)</td>
+                                    <td><span class="badge text-bg-{{ \App\Models\ReciboCuota::COLORES_ESTADO[$recibo->estado] ?? 'secondary' }}">{{ $recibo->estadoNombre() }}</span></td>
+                                    <td class="text-end pe-3">
+                                        @if ($recibo->estado === 'cobrado')
+                                            <a href="{{ route('cuotas.cobro.justificante', $recibo->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" title="Justificante de pago"><i class="bi bi-receipt"></i></a>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             @endif
             @if ($hermano->email)
