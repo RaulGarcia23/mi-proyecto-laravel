@@ -23,6 +23,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ route('hermanos.excel', $filtro->aQuery()) }}"><i class="bi bi-arrow-left-right me-2"></i>Editar en Excel</a></li>
                 <li><a class="dropdown-item" href="{{ route('hermanos.duplicados') }}"><i class="bi bi-intersect me-2"></i>Buscar duplicados</a></li>
+                <li><a class="dropdown-item" href="{{ route('hermanos.incompletas') }}"><i class="bi bi-clipboard-x me-2"></i>Fichas incompletas</a></li>
             </ul>
         </div>
         <a href="{{ route('hermanos.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Nuevo hermano</a>

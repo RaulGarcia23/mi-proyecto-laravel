@@ -3,6 +3,16 @@
 @section('titulo', 'Zona de hermanos')
 
 @section('pagina')
+    @foreach ($comunicados as $comunicado)
+        <div @class(['alert d-flex gap-2 align-items-start', 'alert-danger' => $comunicado->importante, 'alert-info' => ! $comunicado->importante])>
+            <i class="bi bi-megaphone mt-1"></i>
+            <div class="flex-grow-1">
+                <strong>{{ $comunicado->titulo }}</strong>
+                <div class="small">{{ \Illuminate\Support\Str::limit($comunicado->texto, 220) }}</div>
+            </div>
+            <a href="{{ route('portal.avisos') }}" class="small text-nowrap">Leer</a>
+        </div>
+    @endforeach
     <div class="row g-4">
         <div class="col-lg-8 d-flex flex-column gap-4">
             <div class="card">
@@ -52,7 +62,10 @@
                         <dt>Correo</dt><dd>{{ $hermano->email }}</dd>
                         <dt>Teléfono</dt><dd>{{ $hermano->telefono ?: '—' }}</dd>
                         <dt>Domicilio</dt><dd>{{ $hermano->domicilio }}<br><span class="small text-muted">{{ $hermano->direccion_completa }}</span></dd>
-                        <dt>Hermano desde</dt><dd>{{ $hermano->fecha_alta?->translatedFormat('j \d\e F \d\e Y') ?? $hermano->anioAlta?->nombre }}</dd>
+                        <dt>Hermano desde</dt><dd>{{ $hermano->fecha_alta?->translatedFormat('j \d\e F \d\e Y') ?? $hermano->anioAlta?->nombre }} <span class="text-muted">· {{ $antiguedad }} {{ $antiguedad === 1 ? 'año' : 'años' }}</span></dd>
+                        @if ($papeletasSacadas > 0)
+                            <dt>Papeletas de sitio</dt><dd>{{ $papeletasSacadas }} <a href="{{ route('portal.papeleta') }}" class="small">ver historial</a></dd>
+                        @endif
                     </dl>
                     <a href="{{ route('portal.datos') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i> Actualizar mis datos</a>
                 </div>

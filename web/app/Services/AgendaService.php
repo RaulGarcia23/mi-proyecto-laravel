@@ -149,7 +149,7 @@ class AgendaService
         return (string) $usuario->token_calendario;
     }
 
-    public function ics(): string
+    public function ics(bool $soloPublicos = false): string
     {
         $lineas = [
             'BEGIN:VCALENDAR',
@@ -159,7 +159,12 @@ class AgendaService
             'X-WR-CALNAME:'.$this->escapar((string) config('resucitado.nombre')),
         ];
 
-        foreach ($this->entre(Carbon::today()->subMonths(2), Carbon::today()->addYear()) as $e) {
+        $elementos = $this->entre(Carbon::today()->subMonths(2), Carbon::today()->addYear());
+        if ($soloPublicos) {
+            $elementos = $elementos->filter(fn (array $e) => $e['evento']?->publico === true || str_starts_with($e['id'], 'estacion-'));
+        }
+
+        foreach ($elementos as $e) {
             $lineas[] = 'BEGIN:VEVENT';
             $lineas[] = 'UID:'.$e['id'].'@resucitado';
             $lineas[] = 'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z');

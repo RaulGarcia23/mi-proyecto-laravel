@@ -114,6 +114,14 @@ class HermanoController extends Controller
         ]);
     }
 
+    public function incompletas(Request $request): View
+    {
+        $falta = $request->query('falta');
+        $falta = is_string($falta) && array_key_exists($falta, HermanoService::FALTAS) ? $falta : null;
+
+        return view('hermanos.incompletas', $this->hermanos->incompletas($falta) + ['falta' => $falta]);
+    }
+
     public function ficha(int $id, ExportadorService $exportador): Response
     {
         $hermano = $this->hermanos->obtenerFicha($id);

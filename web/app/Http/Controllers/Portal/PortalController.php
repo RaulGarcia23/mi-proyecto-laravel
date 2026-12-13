@@ -7,11 +7,14 @@ use App\Http\Middleware\AccesoLocalAutomatico;
 use App\Http\Requests\PortalDatosRequest;
 use App\Models\CuentaPortal;
 use App\Models\Hermano;
+use App\Models\PrestamoTunica;
 use App\Models\ReciboCuota;
 use App\Services\ActaService;
 use App\Services\AnioCofradeService;
 use App\Services\CobroCuotasService;
+use App\Services\ComunicadoService;
 use App\Services\ContenidoWebService;
+use App\Services\EstacionService;
 use App\Services\ExportadorService;
 use App\Services\HermanoService;
 use App\Services\LoteriaService;
@@ -20,6 +23,8 @@ use App\Services\ProteccionDatosService;
 use App\Services\SelectoresService;
 use App\Services\SolicitudBajaService;
 use App\Services\SolicitudCertificadoService;
+use App\Services\SolicitudTunicaService;
+use App\Services\TunicaService;
 use App\Services\UsuarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +37,7 @@ class PortalController extends Controller
 {
     public function __construct(private readonly PortalService $portal) {}
 
-    public function inicio(Request $request, ContenidoWebService $contenido): View
+    public function inicio(Request $request, ContenidoWebService $contenido, ComunicadoService $comunicados, HermanoService $hermanos, EstacionService $estaciones): View
     {
         $hermano = $this->hermano($request);
         $estacion = $this->portal->estacionActual();
@@ -44,7 +49,27 @@ class PortalController extends Controller
             'solicitud' => $this->portal->solicitud($estacion, $hermano),
             'pendientes' => $this->portal->recibos($hermano)->filter(fn (ReciboCuota $r) => $r->cobrable())->values(),
             'actos' => $contenido->proximosActos(4),
+            'comunicados' => $comunicados->vigentes()->take(3),
+            'antiguedad' => $hermanos->antiguedad($hermano),
+            'papeletasSacadas' => $estaciones->historialDe($hermano->id)->count(),
         ]);
+    }
+
+    public function avisos(ComunicadoService $comunicados): View
+    {
+        return view('portal.avisos', ['comunicados' => $comunicados->vigentes()]);
+    }
+
+    public function pedirTunica(Request $request, SolicitudTunicaService $tunicas): RedirectResponse
+    {
+        $datos = $request->validate([
+            'talla' => ['nullable', 'string', 'max:20'],
+            'altura_cm' => ['nullable', 'integer', 'between:80,230'],
+            'observaciones' => ['nullable', 'string', 'max:255'],
+        ], [], ['altura_cm' => 'altura']);
+        $tunicas->solicitar($this->hermano($request), $datos);
+
+        return redirect()->route('portal.papeleta')->with('ok', 'Petición de túnica enviada. Te avisaremos aquí cuando esté preparada.');
     }
 
     public function cambiarHermano(Request $request): RedirectResponse
@@ -126,7 +151,7 @@ class PortalController extends Controller
         return redirect()->route('portal.inicio')->with('ok', $aviso);
     }
 
-    public function papeleta(Request $request, SelectoresService $selectores): View
+    public function papeleta(Request $request, SelectoresService $selectores, EstacionService $estaciones, TunicaService $tunicas, SolicitudTunicaService $solicitudesTunica): View
     {
         $hermano = $this->hermano($request);
         $estacion = $this->portal->estacionActual();
@@ -138,6 +163,10 @@ class PortalController extends Controller
             'solicitud' => $this->portal->solicitud($estacion, $hermano),
             'sitios' => $this->portal->sitiosSolicitables($estacion),
             'tronos' => $selectores->tronos(),
+            'historial' => $estaciones->historialDe($hermano->id),
+            'tunica' => $tunicas->deHermano($hermano->id)->first(fn (PrestamoTunica $p) => $p->fecha_devolucion === null),
+            'solicitudTunica' => $solicitudesTunica->deEsteAnio($hermano),
+            'tallas' => $tunicas->tallas(),
         ]);
     }
 

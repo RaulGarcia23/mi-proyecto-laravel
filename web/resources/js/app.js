@@ -447,6 +447,27 @@ const inicializarMenuGrupos = () => {
     requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.remove('sin-transicion')));
 };
 
+const inicializarCuentaAtras = () => {
+    document.querySelectorAll('[data-cuenta-atras]').forEach((caja) => {
+        const objetivo = new Date(caja.dataset.cuentaAtras).getTime();
+        if (Number.isNaN(objetivo)) return;
+        const pintar = () => {
+            const resto = Math.max(0, objetivo - Date.now());
+            const valores = {
+                dias: Math.floor(resto / 86400000),
+                horas: Math.floor(resto / 3600000) % 24,
+                minutos: Math.floor(resto / 60000) % 60,
+            };
+            Object.entries(valores).forEach(([clave, valor]) => {
+                const celda = caja.querySelector(`[data-unidad="${clave}"]`);
+                if (celda) celda.textContent = String(valor);
+            });
+        };
+        pintar();
+        setInterval(pintar, 30000);
+    });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     aplicarColoresGraficas();
     inicializarTema();
@@ -457,6 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
     registrarVisita();
     inicializarBusqueda();
     inicializarCopiar();
+    inicializarCuentaAtras();
     document.querySelectorAll('form[data-plantillas-reunion]').forEach(inicializarPlantillasReunion);
     document.querySelectorAll('[data-toast-auto]').forEach((el) => bootstrap.Toast.getOrCreateInstance(el, { delay: 4500 }).show());
 

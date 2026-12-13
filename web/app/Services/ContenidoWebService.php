@@ -9,6 +9,7 @@ use App\DAO\Contracts\NoticiaDaoInterface;
 use App\DAO\Contracts\TitularDaoInterface;
 use App\Exceptions\ReglaNegocioException;
 use App\Models\Enser;
+use App\Models\Estacion;
 use App\Models\Evento;
 use App\Models\Noticia;
 use App\Models\Titular;
@@ -223,6 +224,19 @@ class ContenidoWebService
     public function patrimonio(): Collection
     {
         return $this->enseres->visiblesEnWeb();
+    }
+
+    public function estacionActual(): ?Estacion
+    {
+        return $this->estaciones->deAnio($this->anios->actual());
+    }
+
+    /** @return ColeccionBase<int, ColeccionBase<int, Noticia>> */
+    public function galeriaPorAnio(): ColeccionBase
+    {
+        return $this->noticias->publicadasConFotos()->toBase()
+            ->groupBy(fn (Noticia $n) => (int) $n->publicada_en?->year)
+            ->sortKeysDesc();
     }
 
     public function fotoPatrimonio(int $id): string

@@ -27,6 +27,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $fecha_nacimiento
  * @property string|null $email
  * @property string|null $telefono
+ * @property string|null $telefono_fijo
  * @property string $domicilio
  * @property string|null $codigo_postal
  * @property string $localidad

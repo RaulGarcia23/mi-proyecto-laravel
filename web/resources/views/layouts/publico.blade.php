@@ -30,7 +30,9 @@
         ['ruta' => 'web.titulares', 'patron' => 'web.titulares', 'texto' => 'Titulares'],
         ['ruta' => 'web.patrimonio', 'patron' => 'web.patrimonio', 'texto' => 'Patrimonio'],
         ['ruta' => 'web.actos', 'patron' => 'web.actos', 'texto' => 'Próximos actos'],
+        ['ruta' => 'web.semana-santa', 'patron' => 'web.semana-santa', 'texto' => 'Semana Santa'],
         ['ruta' => 'web.noticias', 'patron' => ['web.noticias', 'web.noticia'], 'texto' => 'Noticias'],
+        ['ruta' => 'web.galeria', 'patron' => 'web.galeria', 'texto' => 'Galería'],
     ];
     $textosPie = app(\App\Services\AjusteService::class)->textosWeb();
 @endphp
@@ -104,6 +106,8 @@
                 <h2>Hermanos</h2>
                 <ul>
                     <li><a href="{{ route('web.alta') }}">Hazte hermano</a></li>
+                    <li><a href="{{ route('web.colabora') }}">Colabora</a></li>
+                    <li><a href="{{ route('web.actos.ics') }}">Añade los actos a tu calendario</a></li>
                     <li><a href="{{ route('login') }}">Iniciar sesión</a></li>
                     <li><a href="{{ route('portal.enlace') }}">Primer acceso o contraseña olvidada</a></li>
                 </ul>

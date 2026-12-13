@@ -151,6 +151,11 @@
                                 <input type="date" class="form-control" id="solicitudes_hasta" name="solicitudes_hasta" value="{{ $estacion->solicitudes_hasta?->format('Y-m-d') }}">
                             </div>
                             <div class="col-12 form-text mt-0">Sin fecha «desde» el plazo está cerrado.@if ($estacion->solicitudesAbiertas()) <span class="text-success">Ahora mismo está abierto.</span>@endif</div>
+                            <div class="col-12 mt-3">
+                                <label class="form-label small" for="itinerario">Itinerario para la web</label>
+                                <textarea class="form-control form-control-sm font-monospace" id="itinerario" name="itinerario" rows="6" maxlength="5000" placeholder="18:30 Salida de la parroquia&#10;19:15 Plaza Mayor&#10;20:00 Carrera oficial">{{ $estacion->itinerario }}</textarea>
+                                <div class="form-text">Una línea por punto: la hora y el lugar. Sale en la página <a href="{{ route('web.semana-santa') }}" target="_blank">Semana Santa</a> de la web.</div>
+                            </div>
                             <div class="col-12"><button class="btn btn-sm btn-outline-primary">Guardar</button></div>
                         </form>
                     </div>

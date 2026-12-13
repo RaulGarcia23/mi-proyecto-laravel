@@ -109,6 +109,56 @@
                     </dl>
                 </div>
             </div>
+
+            <div class="card mt-4">
+                <div class="card-header fw-semibold"><i class="bi bi-person-standing-dress me-1"></i> Túnica</div>
+                <div class="card-body small">
+                    @if ($tunica)
+                        <p class="mb-0">Tienes la túnica <strong>{{ $tunica->tunica->codigo }}</strong> (talla {{ $tunica->tunica->talla }}) desde el {{ $tunica->fecha_entrega->format('d/m/Y') }}.</p>
+                    @elseif ($solicitudTunica && $solicitudTunica->estado === 'pendiente')
+                        <p class="mb-0">Has pedido túnica{{ $solicitudTunica->talla ? ' de talla '.$solicitudTunica->talla : '' }}. <span class="badge text-bg-warning">Pendiente</span></p>
+                    @else
+                        @if ($solicitudTunica && $solicitudTunica->estado === 'atendida')
+                            <p class="text-success"><i class="bi bi-check-circle me-1"></i> Tu túnica está preparada: recógela en la Hermandad.</p>
+                        @endif
+                        <p class="text-muted">¿Necesitas que la Hermandad te preste una túnica? Pídela aquí.</p>
+                        <form method="post" action="{{ route('portal.tunica') }}" class="row g-2">
+                            @csrf
+                            <div class="col-6">
+                                <label class="form-label small mb-1" for="talla">Talla</label>
+                                <select class="form-select form-select-sm" id="talla" name="talla">
+                                    <option value="">No la sé</option>
+                                    @foreach ($tallas as $talla)
+                                        <option value="{{ $talla }}" @selected(old('talla') === $talla)>{{ $talla }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1" for="altura_cm">Altura (cm)</label>
+                                <input type="number" min="80" max="230" class="form-control form-control-sm @error('altura_cm') is-invalid @enderror" id="altura_cm" name="altura_cm" value="{{ old('altura_cm') }}">
+                            </div>
+                            <div class="col-12">
+                                <input class="form-control form-control-sm" name="observaciones" maxlength="255" value="{{ old('observaciones') }}" placeholder="Observaciones (opcional)" aria-label="Observaciones">
+                            </div>
+                            <div class="col-12"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-send me-1"></i> Pedir túnica</button></div>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            @if ($historial->isNotEmpty())
+                <div class="card mt-4">
+                    <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i> Mis papeletas</div>
+                    <ul class="list-group list-group-flush small">
+                        @foreach ($historial as $anterior)
+                            <li class="list-group-item d-flex justify-content-between gap-2">
+                                <span class="fw-semibold">{{ $anterior->estacion->anioCofrade->nombre }}</span>
+                                <span class="text-end">{{ $anterior->sitio->nombre }}{{ $anterior->trono ? ' · '.$anterior->trono->nombre : '' }}{{ $anterior->tramo ? ' · tramo '.$anterior->tramo : '' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
     </div>
 @endsection

@@ -7,6 +7,7 @@
         <div class="container">
             <h1 class="mb-1">Próximos actos</h1>
             <p class="mb-0 opacity-75">Cultos, salidas procesionales, convivencias y demás actos de la Hermandad</p>
+            <a href="{{ preg_replace('#^https?://#', 'webcal://', route('web.actos.ics')) }}" class="web-pastilla web-pastilla-sm mt-3"><i class="bi bi-calendar-plus me-1"></i> Añadir a mi calendario</a>
         </div>
     </header>
 

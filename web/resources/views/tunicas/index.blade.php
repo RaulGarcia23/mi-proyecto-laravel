@@ -12,6 +12,39 @@
 @endsection
 
 @section('contenido')
+    @if ($solicitudes->isNotEmpty())
+        <div class="card mb-4 border-primary">
+            <div class="card-header fw-semibold"><i class="bi bi-inbox me-1"></i> Peticiones de túnica desde la zona de hermanos ({{ $solicitudes->count() }})</div>
+            <ul class="list-group list-group-flush">
+                @foreach ($solicitudes as $peticion)
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span>
+                            <span class="fw-semibold">nº {{ $peticion->hermano->numero }} · {{ $peticion->hermano->nombre_listado }}</span>
+                            <span class="small text-muted d-block">
+                                {{ $peticion->created_at?->format('d/m/Y') }}
+                                · talla {{ $peticion->talla ?? 'sin indicar' }}{{ $peticion->altura_cm ? ' · '.$peticion->altura_cm.' cm' : '' }}{{ $peticion->observaciones ? ' · «'.$peticion->observaciones.'»' : '' }}
+                            </span>
+                        </span>
+                        @can('enseres.editar')
+                            <span class="d-flex gap-1">
+                                @if ($peticion->talla)
+                                    <a href="{{ route('tunicas.index', ['talla' => $peticion->talla, 'prestadas' => 0]) }}" class="btn btn-sm btn-outline-primary">Ver libres de su talla</a>
+                                @endif
+                                <form method="post" action="{{ route('tunicas.solicitudes.cerrar', [$peticion->id, 'atendida']) }}">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-success" data-bs-toggle="tooltip" title="Ya está preparada o prestada"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                                <form method="post" action="{{ route('tunicas.solicitudes.cerrar', [$peticion->id, 'descartada']) }}" data-confirmar="¿Descartar esta petición de túnica?">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-secondary" title="Descartar"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </span>
+                        @endcan
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <div class="row g-4">
         <div class="col-xl-4 d-flex flex-column gap-4">
             <div class="card">

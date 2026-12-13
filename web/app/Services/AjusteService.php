@@ -30,6 +30,9 @@ class AjusteService
         'web_telefono' => 'Teléfono de contacto',
         'web_instagram' => 'Enlace de Instagram',
         'web_facebook' => 'Enlace de Facebook',
+        'web_colaborar' => 'Cómo colaborar (texto de la página «Colabora»)',
+        'web_bizum' => 'Bizum para donativos',
+        'web_iban_donativos' => 'IBAN para donativos',
         'web_privacidad' => 'Política de privacidad',
         'web_aviso_legal' => 'Aviso legal',
     ];

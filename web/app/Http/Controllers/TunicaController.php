@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\PrestamoTunica;
+use App\Models\SolicitudTunica;
 use App\Models\Tunica;
 use App\Services\ExportadorService;
+use App\Services\SolicitudTunicaService;
 use App\Services\TunicaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +19,7 @@ class TunicaController extends Controller
 {
     public function __construct(private readonly TunicaService $tunicas) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, SolicitudTunicaService $solicitudes): View
     {
         $filtro = $this->filtro($request);
 
@@ -27,7 +29,15 @@ class TunicaController extends Controller
             'resumen' => $this->tunicas->resumen(),
             'tallas' => $this->tunicas->tallas(),
             'fianzas' => $this->tunicas->fianzasPendientes(),
+            'solicitudes' => $solicitudes->pendientes(),
         ]);
+    }
+
+    public function cerrarSolicitud(int $id, string $estado, SolicitudTunicaService $solicitudes): RedirectResponse
+    {
+        $solicitud = $solicitudes->cerrar($id, $estado);
+
+        return back()->with('ok', "Petición de túnica de {$solicitud->hermano->nombre_completo}: ".mb_strtolower(SolicitudTunica::ESTADOS[$estado]).'.');
     }
 
     public function create(): View

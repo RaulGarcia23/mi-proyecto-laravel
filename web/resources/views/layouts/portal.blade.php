@@ -4,6 +4,7 @@
     @php
         $enlacesPortal = [
             ['ruta' => 'portal.inicio', 'icono' => 'house', 'texto' => 'Resumen'],
+            ['ruta' => 'portal.avisos', 'icono' => 'megaphone', 'texto' => 'Avisos'],
             ['ruta' => 'portal.datos', 'icono' => 'person-vcard', 'texto' => 'Mis datos'],
             ['ruta' => 'portal.papeleta', 'icono' => 'ticket-perforated', 'texto' => 'Papeleta de sitio'],
             ['ruta' => 'portal.cuotas', 'icono' => 'cash-coin', 'texto' => 'Mis cuotas'],

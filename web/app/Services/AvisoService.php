@@ -35,6 +35,7 @@ class AvisoService
         private readonly SolicitudAltaService $altas,
         private readonly SolicitudBajaService $bajas,
         private readonly SolicitudCertificadoService $certificados,
+        private readonly SolicitudTunicaService $peticionesTunica,
     ) {}
 
     private const CLAVE_VERSION = 'avisos-version';
@@ -149,6 +150,11 @@ class AvisoService
             $tunicas = $this->tunicas->sinDevolverDeAniosAnteriores();
             if ($tunicas > 0) {
                 $avisos[] = $this->aviso('warning', 'person-standing-dress', $this->plural($tunicas, 'túnica', 'túnicas').' de años anteriores sin devolver.', route('tunicas.index', ['prestadas' => 1]));
+            }
+
+            $peticiones = $this->peticionesTunica->contarPendientes();
+            if ($peticiones > 0) {
+                $avisos[] = $this->aviso('info', 'person-standing-dress', $this->plural($peticiones, 'petición de túnica', 'peticiones de túnica').' desde la zona de hermanos.', route('tunicas.index'));
             }
         }
 

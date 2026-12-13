@@ -9,7 +9,7 @@
 
 @section('contenido')
     @php
-        $largos = ['web_bienvenida' => 4, 'web_historia' => 12, 'web_sede' => 2, 'web_horario' => 2, 'web_privacidad' => 14, 'web_aviso_legal' => 10];
+        $largos = ['web_bienvenida' => 4, 'web_historia' => 12, 'web_sede' => 2, 'web_horario' => 2, 'web_colaborar' => 6, 'web_privacidad' => 14, 'web_aviso_legal' => 10];
     @endphp
     <form method="post" action="{{ route('contenido.textos.guardar') }}" class="card" style="max-width: 960px">
         @csrf
@@ -26,6 +26,8 @@
                     @error($clave)<div class="invalid-feedback">{{ $message }}</div>@enderror
                     @if (in_array($clave, ['web_privacidad', 'web_aviso_legal'], true))
                         <div class="form-text">Si lo dejas vacío se muestra un texto modelo con los datos de la hermandad (<a href="{{ route($clave === 'web_privacidad' ? 'web.privacidad' : 'web.aviso-legal') }}" target="_blank">ver</a>). Revísalo con vuestro asesor. Admite <strong>**negrita**</strong>, títulos con <code>## </code> y listas con <code>- </code>.</div>
+                    @elseif ($clave === 'web_colaborar')
+                        <div class="form-text">Se muestra en la página <a href="{{ route('web.colabora') }}" target="_blank">Colabora</a> junto al Bizum y el IBAN. Admite <strong>**negrita**</strong> y listas con <code>- </code>.</div>
                     @endif
                 </div>
             @endforeach

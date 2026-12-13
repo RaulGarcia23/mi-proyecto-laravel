@@ -47,6 +47,19 @@ class NoticiaDao extends EloquentDao implements NoticiaDaoInterface
         return $this->publicadas()->get(['id', 'slug', 'publicada_en', 'updated_at']);
     }
 
+    public function publicadasConFotos(): Collection
+    {
+        return $this->consulta()
+            ->with('imagenes')
+            ->where('publicada', true)
+            ->whereNotNull('publicada_en')
+            ->where('publicada_en', '<=', now())
+            ->where(fn (Builder $q) => $q->whereNotNull('imagen')->orWhereHas('imagenes'))
+            ->orderByDesc('publicada_en')
+            ->orderByDesc('id')
+            ->get();
+    }
+
     public function publicadaPorSlug(string $slug): ?Noticia
     {
         return $this->publicadas()->with('imagenes')->where('slug', $slug)->first();

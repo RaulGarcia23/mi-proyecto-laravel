@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AjusteService;
+use App\Support\Iban;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,9 +28,16 @@ class ContenidoWebController extends Controller
             'web_telefono' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\s().-]{6,20}$/'],
             'web_instagram' => ['nullable', 'url:https', 'max:255'],
             'web_facebook' => ['nullable', 'url:https', 'max:255'],
+            'web_colaborar' => ['nullable', 'string', 'max:10000'],
+            'web_bizum' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\s().-]{5,20}$/'],
+            'web_iban_donativos' => ['nullable', 'string', 'max:40', function (string $campo, mixed $valor, \Closure $falla) {
+                if (! Iban::esValido(Iban::normalizar((string) $valor))) {
+                    $falla('El IBAN para donativos no es válido.');
+                }
+            }],
             'web_privacidad' => ['nullable', 'string', 'max:60000'],
             'web_aviso_legal' => ['nullable', 'string', 'max:60000'],
-        ], ['web_telefono.regex' => 'El teléfono no tiene un formato válido.'], array_map('mb_strtolower', AjusteService::TEXTOS_WEB));
+        ], ['web_telefono.regex' => 'El teléfono no tiene un formato válido.', 'web_bizum.regex' => 'El Bizum tiene que ser un número de teléfono o de Bizum.'], array_map('mb_strtolower', AjusteService::TEXTOS_WEB));
 
         $this->ajustes->guardarTextosWeb($datos);
 

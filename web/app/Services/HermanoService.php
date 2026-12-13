@@ -19,6 +19,15 @@ use Spatie\Activitylog\Models\Activity;
 
 class HermanoService
 {
+    public const FALTAS = [
+        'dni' => 'Sin DNI (14 años o más)',
+        'nacimiento' => 'Sin fecha de nacimiento',
+        'telefono' => 'Sin teléfono',
+        'email' => 'Sin correo electrónico',
+        'domicilio' => 'Sin domicilio',
+        'codigo_postal' => 'Sin código postal',
+    ];
+
     public function __construct(
         private readonly HermanoDaoInterface $hermanos,
         private readonly CausaBajaDaoInterface $causasBaja,
@@ -131,6 +140,32 @@ class HermanoService
     public function cabezasDeFamilia(): array
     {
         return $this->hermanos->cabezasDeFamilia();
+    }
+
+    /** @return array{filas: list<array{hermano: Hermano, faltas: list<string>}>, contadores: array<string, int>} */
+    public function incompletas(?string $falta = null): array
+    {
+        $filas = [];
+        $contadores = array_fill_keys(array_keys(self::FALTAS), 0);
+
+        foreach ($this->hermanos->listar(new FiltroHermanos(orden: 'numerico')) as $hermano) {
+            $faltas = array_keys(array_filter([
+                'dni' => blank($hermano->dni) && ($hermano->edad === null || $hermano->edad >= 14),
+                'nacimiento' => $hermano->fecha_nacimiento === null,
+                'telefono' => blank($hermano->telefono) && blank($hermano->telefono_fijo),
+                'email' => blank($hermano->email),
+                'domicilio' => trim((string) $hermano->domicilio, " \t-—") === '',
+                'codigo_postal' => blank($hermano->codigo_postal),
+            ]));
+            foreach ($faltas as $clave) {
+                $contadores[$clave]++;
+            }
+            if ($faltas !== [] && ($falta === null || in_array($falta, $faltas, true))) {
+                $filas[] = ['hermano' => $hermano, 'faltas' => $faltas];
+            }
+        }
+
+        return ['filas' => $filas, 'contadores' => $contadores];
     }
 
     public function antiguedad(Hermano $hermano, ?Carbon $fecha = null): int

@@ -6,9 +6,11 @@ use App\Http\Controllers\AjusteController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BusquedaController;
+use App\Http\Controllers\CambioAnioController;
 use App\Http\Controllers\CaridadController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CobroController;
+use App\Http\Controllers\ComunicadoController;
 use App\Http\Controllers\ContenidoWebController;
 use App\Http\Controllers\CopiaSeguridadController;
 use App\Http\Controllers\CostaleroController;
@@ -58,6 +60,10 @@ Route::controller(WebController::class)->name('web.')->group(function () {
     Route::get('titulares', 'titulares')->name('titulares');
     Route::get('patrimonio', 'patrimonio')->name('patrimonio');
     Route::get('actos', 'actos')->name('actos');
+    Route::get('actos.ics', 'calendario')->middleware('throttle:30,1')->name('actos.ics');
+    Route::get('semana-santa', 'semanaSanta')->name('semana-santa');
+    Route::get('galeria', 'galeria')->name('galeria');
+    Route::get('colabora', 'colabora')->name('colabora');
     Route::get('noticias', 'noticias')->name('noticias');
     Route::get('noticias/{slug}', 'noticia')->where('slug', '[a-z0-9-]+')->name('noticia');
     Route::get('privacidad', 'privacidad')->name('privacidad');
@@ -104,6 +110,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('cuotas', 'cuotas')->name('cuotas');
         Route::get('cuotas/{id}/justificante', 'justificante')->name('cuotas.justificante');
         Route::get('loteria', 'loteria')->name('loteria');
+        Route::get('avisos', 'avisos')->name('avisos');
+        Route::post('tunica', 'pedirTunica')->middleware('throttle:5,1')->name('tunica');
         Route::get('documentos', 'documentos')->name('documentos');
         Route::get('carnet', 'carnet')->name('carnet');
         Route::post('certificado', 'pedirCertificado')->middleware('throttle:5,1')->name('certificado');
@@ -233,6 +241,7 @@ Route::middleware('auth:web')->group(function () {
     Route::prefix('hermanos')->name('hermanos.')->controller(HermanoController::class)->group(function () {
         Route::middleware('permission:hermanos.editar')->group(function () {
             Route::get('nuevo', 'create')->name('create');
+            Route::get('incompletas', 'incompletas')->name('incompletas');
             Route::post('/', 'store')->name('store');
             Route::get('{id}/editar', 'edit')->name('edit');
             Route::put('{id}', 'update')->name('update');
@@ -331,6 +340,7 @@ Route::middleware('auth:web')->group(function () {
             Route::delete('{id}', 'destroy')->name('destroy');
             Route::post('{id}/prestar', 'prestar')->name('prestar');
             Route::post('prestamos/{prestamoId}/devolver', 'devolver')->whereNumber('prestamoId')->name('devolver');
+            Route::post('solicitudes/{id}/{estado}', 'cerrarSolicitud')->whereIn('estado', ['atendida', 'descartada'])->name('solicitudes.cerrar');
             Route::post('prestamos/{prestamoId}/fianza', 'fianza')->whereNumber('prestamoId')->name('fianza');
             Route::put('prestamos/{prestamoId}', 'actualizarPrestamo')->whereNumber('prestamoId')->name('prestamos.update');
             Route::delete('prestamos/{prestamoId}', 'eliminarPrestamo')->whereNumber('prestamoId')->name('prestamos.destroy');
@@ -484,6 +494,15 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/', [ContenidoWebController::class, 'textos'])->name('textos');
         Route::put('/', [ContenidoWebController::class, 'guardarTextos'])->name('textos.guardar');
 
+        Route::prefix('avisos')->name('comunicados.')->controller(ComunicadoController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('nuevo', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{id}/editar', 'edit')->name('edit');
+            Route::put('{id}', 'update')->name('update');
+            Route::delete('{id}', 'destroy')->name('destroy');
+        });
+
         Route::prefix('noticias')->name('noticias.')->controller(NoticiaController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('nueva', 'create')->name('create');
@@ -533,6 +552,7 @@ Route::middleware('auth:web')->group(function () {
     Route::middleware('permission:usuarios.gestionar')->group(function () {
         Route::get('ajustes', [AjusteController::class, 'index'])->name('ajustes.index');
         Route::get('actividad', RegistroActividadController::class)->name('actividad.index');
+        Route::get('cambio-de-anio', CambioAnioController::class)->name('cambio-anio');
         Route::put('ajustes', [AjusteController::class, 'update'])->name('ajustes.update');
         Route::post('primeros-pasos/omitir', [PrimerosPasosController::class, 'omitir'])->name('primeros-pasos.omitir');
         Route::post('primeros-pasos/restaurar', [PrimerosPasosController::class, 'restaurar'])->name('primeros-pasos.restaurar');

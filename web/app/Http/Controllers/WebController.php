@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SolicitudAltaRequest;
 use App\Models\Enser;
+use App\Services\AgendaService;
 use App\Services\AjusteService;
 use App\Services\AlmacenamientoService;
 use App\Services\ContenidoWebService;
 use App\Services\SolicitudAltaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,7 +31,50 @@ class WebController extends Controller
             'actos' => $this->contenido->proximosActos(4),
             'titulares' => $this->contenido->titulares(),
             'textos' => $this->ajustes->textosWeb(),
+            'salida' => $this->salidaProcesional(),
         ]);
+    }
+
+    public function semanaSanta(): View
+    {
+        $estacion = $this->contenido->estacionActual();
+
+        return view('web.semana-santa', [
+            'estacion' => $estacion,
+            'puntos' => $estacion?->puntosItinerario() ?? [],
+            'salida' => $this->salidaProcesional(),
+        ]);
+    }
+
+    public function galeria(): View
+    {
+        return view('web.galeria', ['anios' => $this->contenido->galeriaPorAnio()]);
+    }
+
+    public function colabora(): View
+    {
+        return view('web.colabora', ['textos' => $this->ajustes->textosWeb()]);
+    }
+
+    public function calendario(AgendaService $agenda): Response
+    {
+        return response($agenda->ics(true), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="actos-hermandad.ics"',
+        ]);
+    }
+
+    private function salidaProcesional(): ?Carbon
+    {
+        $estacion = $this->contenido->estacionActual();
+        if ($estacion?->fecha === null) {
+            return null;
+        }
+
+        $hora = $estacion->hora('hora_salida');
+        $salida = $hora ? $estacion->fecha->copy()->setTimeFromTimeString($hora) : $estacion->fecha->copy()->startOfDay();
+
+        return $salida->copy()->endOfDay()->isPast() ? null : $salida;
     }
 
     public function hermandad(): View
@@ -89,7 +134,7 @@ class WebController extends Controller
 
     public function mapaWeb(): Response
     {
-        $paginas = ['web.inicio' => 'weekly', 'web.hermandad' => 'monthly', 'web.titulares' => 'monthly', 'web.patrimonio' => 'monthly', 'web.actos' => 'weekly', 'web.noticias' => 'weekly', 'web.alta' => 'yearly'];
+        $paginas = ['web.inicio' => 'weekly', 'web.hermandad' => 'monthly', 'web.titulares' => 'monthly', 'web.patrimonio' => 'monthly', 'web.actos' => 'weekly', 'web.semana-santa' => 'weekly', 'web.galeria' => 'monthly', 'web.colabora' => 'yearly', 'web.noticias' => 'weekly', 'web.alta' => 'yearly'];
 
         return response()
             ->view('web.sitemap', ['paginas' => $paginas, 'noticias' => $this->contenido->noticiasParaMapaWeb()])

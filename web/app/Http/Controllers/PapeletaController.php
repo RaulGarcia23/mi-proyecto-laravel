@@ -60,6 +60,7 @@ class PapeletaController extends Controller
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'solicitudes_desde' => ['nullable', 'date'],
             'solicitudes_hasta' => ['nullable', 'date', 'after_or_equal:solicitudes_desde'],
+            'itinerario' => ['nullable', 'string', 'max:5000'],
         ], [], ['solicitudes_desde' => 'inicio del plazo de solicitudes', 'solicitudes_hasta' => 'fin del plazo de solicitudes']);
         $anio = $this->anios->obtener((int) $datos['anio_cofrade_id']);
         $this->estaciones->guardarDatos($this->estaciones->deAnio($anio), $datos);
